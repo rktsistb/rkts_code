@@ -16,15 +16,23 @@ x-hardening: &hardening
         restart_policy:
             condition: any
 
+# Data mounts never create a missing host path (compose would otherwise silently mount an
+# empty root-owned directory for a wrong RKTS_DIR/MNG_DIR and serve a site without data).
+# Swarm refuses a missing bind source anyway (docker stack deploy drops this option).
+x-no-create: &no-create
+    create_host_path: false
+
 x-data: &data
     type: bind
     source: ${RKTS_DIR:?RKTS_DIR must be set}/data
     target: /www/data
     read_only: true
+    bind: *no-create
 
 x-mng: &mng
     type: bind
     read_only: true
+    bind: *no-create
 
 x-tmp: &tmp
     type: tmpfs
@@ -97,9 +105,11 @@ services:
             - type: bind
               source: ${RKTS_DIR:?RKTS_DIR must be set}
               target: /srv/rkts1
+              bind: *no-create
             - type: bind
               source: ${MNG_DIR:?MNG_DIR must be set}
               target: /srv/mongol
+              bind: *no-create
             - *tmp
         healthcheck:
             # unhealthy after 3 h without a successful sync
