@@ -12,6 +12,8 @@ ini_set('memory_limit', '256M');
  *   dqd[]     dico keys to restrict to (omit = all)
  */
 
+require_once __DIR__ . '/mng_defsearch.php';   // rkts_code: SQLite candidate index
+
 // ── Configuration — mirrors index.php ────────────────────────────
 $INDICES_DIR = __DIR__ . '/indices';
 $DICO_ORDER  = ['lessing','kowalewski','schmidt','boberg','bawden','vietze',
@@ -64,11 +66,9 @@ function searchDefinitions(
             : mb_strpos($lower, $qLower, 0, 'UTF-8') !== false;
     };
 
-    foreach (glob($indicesDir . '/def_index_*.json') ?: [] as $file) {
-        $dico = preg_replace('/^def_index_|\.json$/', '', basename($file));
-        if ($dicos && !in_array($dico, $dicos, true)) continue;
-        $rows = json_decode(file_get_contents($file), true) ?? [];
-        foreach ($rows as $row) {
+    // rkts_code: rows from the SQLite candidate index (mng_defsearch.php), or all JSON rows as before
+    foreach (mng_defsearch_rows($indicesDir, $qLower, $dicos) as [$dico, $row]) {
+        {   // was the inner `foreach ($rows as $row)`; block kept so the body below is unchanged
             $key = ($row['ref'] ?? '') . '|' . $dico;
             if (isset($seen[$key])) continue;
 
