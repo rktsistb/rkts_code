@@ -14,6 +14,8 @@
  * normalizeTranscript() below.
  */
 
+require_once __DIR__ . '/mng_cache.php';   // rkts_code: parsed XML cached in OPcache
+
 // ── Configuration ────────────────────────────────────────────────
 $XML_DIR      = __DIR__ . '/xml';
 $ROOT_XML     = $XML_DIR . '/root.xml';
@@ -478,6 +480,8 @@ function highlightPlain(string $original, string $query, bool $contains): string
  * The trailing-n expansion is kept in begins-exact mode; disabled in all
  * other modes (it would produce too much noise).
  */
+// rkts_code: $roots comes from mng_roots_for_search() (mng_cache.php), which precomputes the
+// lowercased / normalized forms (_cyr, _nt, _nt2, _ft, _ft2, _v) this loop used to compute per request.
 function searchWords(string $query, array $roots, bool $contains = false, bool $fuzzy = false): array {
     $query  = trim($query);
     if ($query === '') return [];
@@ -513,21 +517,21 @@ function searchWords(string $query, array $roots, bool $contains = false, bool $
                 if ($item['unicode'] !== '' && $posMatch(mb_strpos($item['unicode'], $q))) {
                     $matched = true;
                 } elseif ($item['cyrillic'] !== '' &&
-                    $posMatch(mb_stripos(mb_strtolower($item['cyrillic'], 'UTF-8'), $qLower))) {
+                    $posMatch(mb_stripos($item['_cyr'], $qLower))) {
                     $matched = true;
                 } elseif ($item['transcript'] !== '' &&
-                    $posMatch(strpos(normalizeFuzzy($item['transcript']), $qFuzzy))) {
+                    $posMatch(strpos($item['_ft'], $qFuzzy))) {
                     $matched = true;
                 } elseif ($item['transcript2'] !== '' &&
-                    $posMatch(strpos(normalizeFuzzy($item['transcript2']), $qFuzzy))) {
+                    $posMatch(strpos($item['_ft2'], $qFuzzy))) {
                     $matched = true;
                 } else {
-                    foreach ($item['variants'] as $v) {
-                        $vVal = $v['value'];
+                    foreach ($item['_v'] as $v) {
+                        $vVal = $v['v'];
                         if ($vVal === '') continue;
-                        $vType = $v['type'];
+                        $vType = $v['t'];
                         if ($vType === 'cyrillic') {
-                            if ($posMatch(mb_stripos(mb_strtolower($vVal, 'UTF-8'), $qLower))) {
+                            if ($posMatch(mb_stripos($v['lc'], $qLower))) {
                                 $matched = true; break;
                             }
                         } elseif ($vType === 'unicode') {
@@ -535,7 +539,7 @@ function searchWords(string $query, array $roots, bool $contains = false, bool $
                                 $matched = true; break;
                             }
                         } else {
-                            if ($posMatch(strpos(normalizeFuzzy($vVal), $qFuzzy))) {
+                            if ($posMatch(strpos($v['f'], $qFuzzy))) {
                                 $matched = true; break;
                             }
                         }
@@ -546,21 +550,21 @@ function searchWords(string $query, array $roots, bool $contains = false, bool $
                 if ($item['unicode'] !== '' && $posMatch(mb_strpos($item['unicode'], $q))) {
                     $matched = true;
                 } elseif ($item['cyrillic'] !== '' &&
-                    $posMatch(mb_stripos(mb_strtolower($item['cyrillic'], 'UTF-8'), $qLower))) {
+                    $posMatch(mb_stripos($item['_cyr'], $qLower))) {
                     $matched = true;
                 } elseif ($item['transcript'] !== '' &&
-                    $posMatch(strpos(normalizeTranscript($item['transcript']), $qNorm))) {
+                    $posMatch(strpos($item['_nt'], $qNorm))) {
                     $matched = true;
                 } elseif ($item['transcript2'] !== '' &&
-                    $posMatch(strpos(normalizeTranscript($item['transcript2']), $qNorm))) {
+                    $posMatch(strpos($item['_nt2'], $qNorm))) {
                     $matched = true;
                 } else {
-                    foreach ($item['variants'] as $v) {
-                        $vVal = $v['value'];
+                    foreach ($item['_v'] as $v) {
+                        $vVal = $v['v'];
                         if ($vVal === '') continue;
-                        $vType = $v['type'];
+                        $vType = $v['t'];
                         if ($vType === 'cyrillic') {
-                            if ($posMatch(mb_stripos(mb_strtolower($vVal, 'UTF-8'), $qLower))) {
+                            if ($posMatch(mb_stripos($v['lc'], $qLower))) {
                                 $matched = true; break;
                             }
                         } elseif ($vType === 'unicode') {
@@ -568,7 +572,7 @@ function searchWords(string $query, array $roots, bool $contains = false, bool $
                                 $matched = true; break;
                             }
                         } else {
-                            if ($posMatch(strpos(normalizeTranscript($vVal), $qNorm))) {
+                            if ($posMatch(strpos($v['n'], $qNorm))) {
                                 $matched = true; break;
                             }
                         }
@@ -683,19 +687,21 @@ function stripTrailingN(string $t): string {
 // Sort search results by Mongolian alphabet order on the transcript field.
 // Falls back to transcript2 when transcript is empty.
 function sortSearchResults(array $hits): array {
-    usort($hits, function (array $a, array $b): int {
-        $tA = $a['transcript'] !== '' ? $a['transcript'] : $a['transcript2'];
-        $tB = $b['transcript'] !== '' ? $b['transcript'] : $b['transcript2'];
+    // rkts_code: sort keys computed once per hit instead of four times per comparison
+    // (same comparison, and usort is stable, so the order is unchanged)
+    $rows = [];
+    foreach ($hits as $hit) {
+        $t = $hit['transcript'] !== '' ? $hit['transcript'] : $hit['transcript2'];
+        $rows[] = [transcriptSortKey(stripTrailingN($t)), transcriptSortKey($t), $hit];
+    }
+    usort($rows, function (array $a, array $b): int {
         // Primary key: ignore trailing n so dege/degen sort as one group
-        $cmp = compareSortKeys(
-            transcriptSortKey(stripTrailingN($tA)),
-            transcriptSortKey(stripTrailingN($tB))
-        );
+        $cmp = compareSortKeys($a[0], $b[0]);
         if ($cmp !== 0) return $cmp;
         // Secondary key: full word, so dege < degen < degener
-        return compareSortKeys(transcriptSortKey($tA), transcriptSortKey($tB));
+        return compareSortKeys($a[1], $b[1]);
     });
-    return $hits;
+    return array_column($rows, 2);
 }
 
 
@@ -728,7 +734,7 @@ $query    = isset($_GET['q'])        ? trim((string)$_GET['q'])   : '';
 $ref      = isset($_GET['ref'])      ? trim((string)$_GET['ref']) : '';
 $contains = isset($_GET['contains']) && $_GET['contains'] === '1';
 $fuzzy    = isset($_GET['fuzzy'])    && $_GET['fuzzy']    === '1';
-$roots    = loadRoots($ROOT_XML);
+$roots    = mng_cached('roots', $ROOT_XML, 'mng_roots_for_search');
 
 $results          = [];
 $entryXml         = null;
@@ -746,7 +752,7 @@ if ($ref !== '') {
     }
     // Merge Tibetan items from tibetan.xml — always, even if no entry XML file exists
     // (some refs appear only as Mahāvyutpatti cross-references, e.g. N0281).
-    $tibMap = loadTibetan($TIBETAN_XML);
+    $tibMap = mng_cached('tibetan', $TIBETAN_XML, 'loadTibetan');
     foreach (($tibMap[$ref] ?? []) as $t) {
             $defParts = [];
             if ($t['skt'] !== '') $defParts[] = '[skt: ' . $t['skt'] . ']';
@@ -777,7 +783,7 @@ if ($ref !== '') {
         }
 
         // Merge lk4 items — Tibetan-Mongolian dictionary entries keyed by Tibetan ref
-        $lk4Map = loadLk4($LK4_XML);
+        $lk4Map = mng_cached('lk4', $LK4_XML, 'loadLk4');
         foreach (($lk4Map[$ref] ?? []) as $lk4) {
             $mngEsc  = htmlspecialchars($lk4['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $tibEsc  = htmlspecialchars($lk4['tib'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -793,7 +799,7 @@ if ($ref !== '') {
         }
 
         // Merge saran items — same structure as lk4
-        $saranMap = loadSaran($SARAN_XML);
+        $saranMap = mng_cached('saran', $SARAN_XML, 'loadSaran');
         foreach (($saranMap[$ref] ?? []) as $saran) {
             $mngEsc  = htmlspecialchars($saran['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $tibEsc  = htmlspecialchars($saran['tib'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -809,7 +815,7 @@ if ($ref !== '') {
         }
 
         // Merge raghu items — Sanskrit-Mongolian dictionary entries keyed by canonical ref
-        $raghuMap = loadRaghu($RAGHU_XML);
+        $raghuMap = mng_cached('raghu', $RAGHU_XML, 'loadRaghu');
         foreach (($raghuMap[$ref] ?? []) as $rg) {
             $mngEsc  = htmlspecialchars($rg['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $sktEsc  = htmlspecialchars($rg['skt'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');

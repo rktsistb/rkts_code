@@ -98,7 +98,11 @@ services:
             - type: volume
               source: mng_defsearch
               target: /www/mng/cache
-            - *tmp
+            # larger than the others: holds the /mng/ XML caches (~45 MB, mng_cache.php) and the
+            # grammar index (~4 MB, gramm.php)
+            - <<: *tmp
+              tmpfs:
+                  size: 134217728   # 128 MiB
         expose:
             - 9000
         healthcheck:
