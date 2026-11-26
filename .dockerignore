@@ -2,6 +2,10 @@
 *
 !src/
 !docker/
+!vendor/
+vendor/node_modules/
+vendor/dist/
 **/*.md
 **/*~
 **/.*
+!vendor/.npmrc

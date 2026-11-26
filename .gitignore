@@ -2,8 +2,10 @@
 .env
 env/docker.env
 
-# local runtime state
+# local runtime state and build output
 dist/
+vendor/node_modules/
+vendor/dist/
 
 *~
 *.log

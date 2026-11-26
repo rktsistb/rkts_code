@@ -7,6 +7,15 @@
 # The data is not part of any image: sync keeps the data checkouts up to date, nginx and php
 # mount them read-only.
 
+# ── vendor: third-party browser assets (Bootstrap, Leaflet, …), pinned and hashed ─
+FROM node:26-trixie-slim AS vendor
+WORKDIR /vendor
+COPY vendor/package.json vendor/package-lock.json vendor/.npmrc ./
+RUN npm ci --ignore-scripts
+COPY vendor/copy-assets.mjs ./
+RUN npm run build
+
+
 # ── nginx: static site + reverse proxy for analytics_collections.php ────────────
 FROM nginx:stable-trixie AS nginx
 
@@ -17,6 +26,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf && \
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/rkts/ /etc/nginx/rkts/
 COPY src/ /www/
+COPY --from=vendor /vendor/dist/ /www/vendor/
 
 EXPOSE 8080
 # nginx master needs root to drop its workers to the nginx user; compose drops all
