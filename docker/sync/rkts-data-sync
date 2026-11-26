@@ -15,7 +15,10 @@ exec 9>"$(git rev-parse --git-dir)/rkts-data-sync.lock"
 flock -n 9 || { echo "another sync is running"; exit 0; }
 
 branch=$(git symbolic-ref --short HEAD)
-remote=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+# hard limit: ls-remote transfers almost nothing (fetch/clone only have the low-speed limit)
+refs=$(timeout 120 git ls-remote origin "refs/heads/$branch") ||
+    { echo "ls-remote failed or timed out (rc $?)" >&2; exit 1; }
+remote=$(printf '%s\n' "$refs" | cut -f1)
 [ -n "$remote" ] || { echo "origin has no branch $branch" >&2; exit 1; }
 before=$(git rev-parse HEAD)
 [ "$remote" = "$before" ] && exit 0

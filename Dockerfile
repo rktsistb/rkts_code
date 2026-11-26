@@ -55,7 +55,10 @@ RUN apt-get update && \
 
 COPY docker/sync/rkts-data-sync docker/sync/rkts-data-loop /usr/local/bin/
 
-# git's config and credentials home on the tmpfs (root fs is read-only)
-ENV HOME=/tmp
+# git's config and credentials home on the tmpfs (root fs is read-only); abort transfers
+# that stay below 1000 B/s for 60 s instead of hanging (the loop retries next cycle)
+ENV HOME=/tmp \
+    GIT_HTTP_LOW_SPEED_LIMIT=1000 \
+    GIT_HTTP_LOW_SPEED_TIME=60
 USER rkts-data
 ENTRYPOINT ["/usr/local/bin/rkts-data-loop"]
