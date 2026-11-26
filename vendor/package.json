@@ -6,6 +6,7 @@
     "build": "node copy-assets.mjs"
   },
   "dependencies": {
+    "@fontsource/eb-garamond": "5.3.0",
     "@fontsource/noto-serif": "5.3.0",
     "bootstrap": "5.3.2",
     "bootstrap-icons": "1.11.3",

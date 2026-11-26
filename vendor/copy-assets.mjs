@@ -18,7 +18,14 @@ const copies = [
     ['@fontsource/noto-serif/400.css', 'noto-serif/400.css'],
     ['@fontsource/noto-serif/500.css', 'noto-serif/500.css'],
     ['@fontsource/noto-serif/400-italic.css', 'noto-serif/400-italic.css'],
-    ['@fontsource/noto-serif/files', 'noto-serif/files', (f) => !/\.woff2?$/.test(f) || /-(400-normal|500-normal|400-italic)\.woff2?$/.test(f)],
+    ['@fontsource/noto-serif/600.css', 'noto-serif/600.css'],
+    ['@fontsource/noto-serif/files', 'noto-serif/files', (f) => !/\.woff2?$/.test(f) || /-(400-normal|500-normal|600-normal|400-italic)\.woff2?$/.test(f)],
+    // /mng/ (Mongolian dictionary)
+    ['@fontsource/eb-garamond/400.css', 'eb-garamond/400.css'],
+    ['@fontsource/eb-garamond/500.css', 'eb-garamond/500.css'],
+    ['@fontsource/eb-garamond/600.css', 'eb-garamond/600.css'],
+    ['@fontsource/eb-garamond/400-italic.css', 'eb-garamond/400-italic.css'],
+    ['@fontsource/eb-garamond/files', 'eb-garamond/files', (f) => !/\.woff2?$/.test(f) || /-(400-normal|500-normal|600-normal|400-italic)\.woff2?$/.test(f)],
 ];
 
 rmSync(out, { recursive: true, force: true });
