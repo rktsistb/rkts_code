@@ -129,6 +129,15 @@ if ($dq !== '') {
     $defResults = searchDefinitions($dq, $INDICES_DIR, $dqWhole, $dqDicos);
     foreach ($defResults as $hit) { $byRef[$hit['ref']][] = $hit; }
 }
+// rkts_code: render at most DEF_MAX_ENTRIES entries; building the HTML for tens of thousands of hits
+// (e.g. "a": ~73k matches) took minutes. The header keeps the real totals.
+const DEF_MAX_ENTRIES = 1000;
+$shownRef = array_slice($byRef, 0, DEF_MAX_ENTRIES, true);
+$capNote  = '';
+if (count($byRef) > DEF_MAX_ENTRIES) {
+    $capNote = '<p class="no-results">Showing the first ' . DEF_MAX_ENTRIES . ' of ' . count($byRef)
+             . ' entries. Please refine your search (longer term, whole word, fewer dictionaries).</p>';
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -429,8 +438,9 @@ if ($dq !== '') {
         <span>Definitions containing <em>&ldquo;<?= h($dq) ?>&rdquo;</em><?= $dqWhole ? ' <small style="font-size:.8em;opacity:.7">(whole word)</small>' : '' ?></span>
         <span class="count"><?= count($defResults) ?> <?= count($defResults) === 1 ? 'match' : 'matches' ?> · <?= count($byRef) ?> <?= count($byRef) === 1 ? 'entry' : 'entries' ?></span>
       </div>
+<?= $capNote ?>
       <ul class="def-result-list">
-      <?php foreach ($byRef as $hitRef => $hits):
+      <?php foreach ($shownRef as $hitRef => $hits):
           $first = $hits[0];
           $hw    = $first['unicode']    ?? '';
           $cyr   = $first['cyrillic']   ?? '';
@@ -495,6 +505,7 @@ if ($dq !== '') {
         </li>
       <?php endforeach; ?>
       </ul>
+<?= $capNote ?>
     <?php endif; ?>
   <?php endif; ?>
 
