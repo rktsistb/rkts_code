@@ -21,6 +21,10 @@ x-data: &data
     target: /www/data
     read_only: true
 
+x-mng: &mng
+    type: bind
+    read_only: true
+
 x-tmp: &tmp
     type: tmpfs
     target: /tmp
@@ -37,6 +41,13 @@ services:
         cap_add: [CHOWN, SETUID, SETGID]
         volumes:
             - *data
+            # /mng/: page scans and grammar images (static)
+            - <<: *mng
+              source: ${MNG_DIR:?MNG_DIR must be set}/img
+              target: /www/mng/img
+            - <<: *mng
+              source: ${MNG_DIR:?MNG_DIR must be set}/gramm/img
+              target: /www/mng/gramm/img
             - *tmp
         healthcheck:
             test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8080/healthz"]
@@ -52,6 +63,16 @@ services:
         user: "10001:10001"
         volumes:
             - *data
+            # /mng/: dictionary entries, definition indices, grammar text (read by PHP only)
+            - <<: *mng
+              source: ${MNG_DIR:?MNG_DIR must be set}/xml
+              target: /www/mng/xml
+            - <<: *mng
+              source: ${MNG_DIR:?MNG_DIR must be set}/indices
+              target: /www/mng/indices
+            - <<: *mng
+              source: ${MNG_DIR:?MNG_DIR must be set}/gramm
+              target: /www/mng/gramm/data
             - *tmp
         expose:
             - 9000

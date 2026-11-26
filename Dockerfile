@@ -21,18 +21,20 @@ EXPOSE 8080
 # capabilities except the ones it needs (see docker-compose.yml)
 
 
-# ── php: php-fpm for analytics_collections.php (reads the data, writes nothing) ──
+# ── php: php-fpm for analytics_collections.php and /mng/ (reads data, writes nothing) ─
 FROM php:8.4-fpm-trixie AS php
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && \
-    mkdir -p /www/data && \
+    mkdir -p /www/data /www/mng/xml /www/mng/indices /www/mng/gramm/data && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
     useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin rkts
 
 COPY docker/php/rkts.ini "$PHP_INI_DIR/conf.d/zz-rkts.ini"
 COPY docker/php/zz-rkts-pool.conf /usr/local/etc/php-fpm.d/zz-rkts.conf
-# only the one script nginx forwards (save_note2.php is not served: no notes, no login)
+# only the scripts nginx forwards (save_note2.php is not served: no notes, no login)
 COPY src/pages/analytics_collections.php /www/pages/
+COPY src/mng/index.php src/mng/tib.php src/mng/img.php src/mng/indices.php /www/mng/
+COPY src/mng/gramm/gramm.php /www/mng/gramm/
 
 # fallback: never run as root, even if a deploy forgets `user:`
 USER rkts
