@@ -12,7 +12,9 @@
  */
 
 // ── Configuration ────────────────────────────────────────────────
-$POPPE_XML = __DIR__ . '/poppe.xml';
+// poppe.xml is data: in the container it comes from the read-only mount data/ (the mongol
+// checkout's gramm/ folder), in a plain mongol checkout it sits next to this script.
+$POPPE_XML = is_file(__DIR__ . '/data/poppe.xml') ? __DIR__ . '/data/poppe.xml' : __DIR__ . '/poppe.xml';
 
 // ── XML loader (singleton) ───────────────────────────────────────
 function xmlDoc(): SimpleXMLElement {
@@ -76,48 +78,6 @@ function grammarUrl(string $slug, array $extra = []): string {
     $params = array_merge(['grammar' => $slug], $extra);
     return 'gramm.php?' . http_build_query($params);
 }
-
-// ── Authentication (shared with index.php) ───────────────────────
-$LOGIN_FILE = __DIR__ . '/login.txt';
-
-function loadLogins(string $path): array {
-    $logins = [];
-    if (!file_exists($path)) return $logins;
-    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $parts = explode('###', $line, 2);
-        if (count($parts) === 2) {
-            $logins[trim($parts[0])] = trim($parts[1]);
-        }
-    }
-    return $logins;
-}
-
-session_start();
-
-if (isset($_GET['logout'])) {
-    session_destroy();
-    header('Location: gramm.php');
-    exit;
-}
-
-$loginError = '';
-if (isset($_POST['login_user'])) {
-    $logins   = loadLogins($LOGIN_FILE);
-    $user     = trim((string)($_POST['login_user'] ?? ''));
-    $password = (string)($_POST['login_pass'] ?? '');
-    if (isset($logins[$user]) && $logins[$user] === $password) {
-        $_SESSION['auth_user'] = $user;
-        $dest = strtok($_SERVER['REQUEST_URI'] ?? 'gramm.php', '?');
-        $qs   = $_GET;
-        unset($qs['logout']);
-        header('Location: ' . $dest . ($qs ? '?' . http_build_query($qs) : ''));
-        exit;
-    }
-    $loginError = 'Incorrect username or password.';
-}
-
-$isLoggedIn = !empty($_SESSION['auth_user']);
-$authUser   = $isLoggedIn ? (string)$_SESSION['auth_user'] : '';
 
 // ── Helpers ──────────────────────────────────────────────────────
 function h(?string $s): string {
@@ -1226,33 +1186,6 @@ if ($ref !== '') {
              <?= ($ref === '' && $query === '' && $section === '') ? 'autofocus' : '' ?>>
       <button type="submit">Search</button>
     </form>
-    <div class="mast-user">
-      <?php if ($isLoggedIn): ?>
-        <span class="mast-username"><?= h($authUser) ?></span>
-        <a class="mast-logout" href="gramm.php?logout=1">Sign out</a>
-      <?php else: ?>
-        <div class="mast-login-wrap">
-          <button class="mast-signin-btn" id="signin-toggle" aria-expanded="false" aria-controls="signin-dropdown">Sign in</button>
-          <div class="signin-dropdown" id="signin-dropdown" hidden>
-            <?php if ($loginError !== ''): ?>
-              <div class="signin-error"><?= h($loginError) ?></div>
-            <?php endif; ?>
-            <form method="post" action="gramm.php<?= $_SERVER['QUERY_STRING'] ? '?' . h($_SERVER['QUERY_STRING']) : '' ?>">
-              <div class="signin-field">
-                <label for="login_user">Username</label>
-                <input type="text" id="login_user" name="login_user" autocomplete="username"
-                       value="<?= h((string)($_POST['login_user'] ?? '')) ?>">
-              </div>
-              <div class="signin-field">
-                <label for="login_pass">Password</label>
-                <input type="password" id="login_pass" name="login_pass" autocomplete="current-password">
-              </div>
-              <button type="submit" class="signin-submit">Sign in</button>
-            </form>
-          </div>
-        </div>
-      <?php endif; ?>
-    </div>
   </div>
 </header>
 
@@ -1549,37 +1482,6 @@ function isUnder(string $active, string $prefix): bool {
 </div><!-- /.page-shell -->
 
 <script>
-// ── Sign-in dropdown ─────────────────────────────────────────────
-(function () {
-  const toggle   = document.getElementById('signin-toggle');
-  const dropdown = document.getElementById('signin-dropdown');
-  if (!toggle || !dropdown) return;
-  toggle.addEventListener('click', function (e) {
-    e.stopPropagation();
-    const open = dropdown.hasAttribute('hidden');
-    dropdown.toggleAttribute('hidden', !open);
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { const fi = dropdown.querySelector('input'); if (fi) fi.focus(); }
-  });
-  document.addEventListener('click', function (e) {
-    if (!dropdown.hasAttribute('hidden') && !dropdown.contains(e.target)) {
-      dropdown.setAttribute('hidden', '');
-      toggle.setAttribute('aria-expanded', 'false');
-    }
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !dropdown.hasAttribute('hidden')) {
-      dropdown.setAttribute('hidden', '');
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.focus();
-    }
-  });
-  <?php if ($loginError !== ''): ?>
-  dropdown.removeAttribute('hidden');
-  toggle.setAttribute('aria-expanded', 'true');
-  <?php endif; ?>
-})();
-
 // ── Accordion nav ────────────────────────────────────────────────
 (function () {
   function initAccordion(selector) {

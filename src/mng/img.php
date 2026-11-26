@@ -1,9 +1,27 @@
 <?php
-$dic = $_GET['dic'];
-$p   = $_GET['id'];
+// Page-image viewer. dic and id end up in HTML and JavaScript, so both are validated:
+// dic against the known dictionaries, id as a page number (or volume-page for lamrd/saran).
+const DICTIONARIES = ['Lessing', 'Kowalewski', 'Boberg', 'Schmidt', 'Chinese', 'Bawden', 'Mostaert',
+                      'lk4', 'Vietze', 'Mahavyutpatti', 'saran', 'raghu', 'lamrd', 'cevel'];
 
-// Detect whether the seadragon folder is one level up (server) or local (WAMP)
-$sdPath = is_dir('../seadragon') ? '../seadragon' : 'seadragon';
+function not_found(): void {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Unknown dictionary or page.\n";
+    exit;
+}
+function e($s): string {
+    return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+$dic = (string)($_GET['dic'] ?? '');
+$p   = (string)($_GET['id']  ?? '');
+$volumePage = in_array($dic, ['lamrd', 'saran'], true);
+if (!in_array($dic, DICTIONARIES, true)) not_found();
+if (!preg_match($volumePage ? '/^\d{1,4}-\d{1,4}$/' : '/^\d{1,5}$/', $p)) not_found();
+if ($dic === 'lamrd' && ((int)$p < 1 || (int)$p > 4)) not_found();   // 4 volumes
+
+$sdPath = 'seadragon';
 
 // ---------- ID arithmetic (prev / next) ----------
 if (strcmp($dic, "lk4") == 0) {
@@ -56,24 +74,24 @@ if (strcmp($dic, "lk4") == 0) {
 
 // ---------- Navigation header ----------
 echo '<p align=center><font size=+2>';
-echo '<a href="img.php?dic=' . $dic . '&id=' . $p1 . '">← ' . $p1 . '</a>';
-echo ' - ' . $pDisplay . ' - ';
-echo '<a href="img.php?dic=' . $dic . '&id=' . $p2 . '">' . $p2 . ' →</a>';
+echo '<a href="img.php?dic=' . e(urlencode($dic)) . '&amp;id=' . e(urlencode((string)$p1)) . '">← ' . e($p1) . '</a>';
+echo ' - ' . e($pDisplay) . ' - ';
+echo '<a href="img.php?dic=' . e(urlencode($dic)) . '&amp;id=' . e(urlencode((string)$p2)) . '">' . e($p2) . ' →</a>';
 echo '</font></p>';
 
 // ---------- Helper: emit the OpenSeadragon viewer ----------
 function osd_viewer($imgUrl, $sdPath) {
     echo '<div id="openseadragon1" style="width: 95%; height:1000px; border:1px solid #08088a;"></div>';
     echo '
-<script src="' . $sdPath . '/openseadragon.min.js"></script>
+<script src="' . e($sdPath) . '/openseadragon.min.js"></script>
 <script type="text/javascript">
     OpenSeadragon({
         id:           "openseadragon1",
-        prefixUrl:    "' . $sdPath . '/images/",
+        prefixUrl:    ' . json_encode($sdPath . '/images/') . ',
         maxZoomLevel: 5.0,
         tileSources: {
             type:          "image",
-            url:           "' . $imgUrl . '",
+            url:           ' . json_encode($imgUrl) . ',
             buildPyramid:  false,
             maxZoomLevel:  10.0
         }
