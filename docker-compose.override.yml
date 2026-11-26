@@ -39,6 +39,7 @@ services:
             - ./src/pages/analytics_collections.php:/www/pages/analytics_collections.php:ro
             - ./src/mng/index.php:/www/mng/index.php:ro
             - ./src/mng/tib.php:/www/mng/tib.php:ro
+            - ./src/mng/mng_cache.php:/www/mng/mng_cache.php:ro
             - ./src/mng/img.php:/www/mng/img.php:ro
             - ./src/mng/indices.php:/www/mng/indices.php:ro
             - ./src/mng/gramm/gramm.php:/www/mng/gramm/gramm.php:ro

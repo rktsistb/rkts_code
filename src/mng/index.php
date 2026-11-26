@@ -14,6 +14,8 @@
  * normalizeTranscript() below.
  */
 
+require_once __DIR__ . '/mng_cache.php';   // rkts_code: parsed XML cached in OPcache
+
 // ── Configuration ────────────────────────────────────────────────
 $XML_DIR      = __DIR__ . '/xml';
 $ROOT_XML     = $XML_DIR . '/root.xml';
@@ -728,7 +730,7 @@ $query    = isset($_GET['q'])        ? trim((string)$_GET['q'])   : '';
 $ref      = isset($_GET['ref'])      ? trim((string)$_GET['ref']) : '';
 $contains = isset($_GET['contains']) && $_GET['contains'] === '1';
 $fuzzy    = isset($_GET['fuzzy'])    && $_GET['fuzzy']    === '1';
-$roots    = loadRoots($ROOT_XML);
+$roots    = mng_cached('roots', $ROOT_XML, 'loadRoots');
 
 $results          = [];
 $entryXml         = null;
@@ -746,7 +748,7 @@ if ($ref !== '') {
     }
     // Merge Tibetan items from tibetan.xml — always, even if no entry XML file exists
     // (some refs appear only as Mahāvyutpatti cross-references, e.g. N0281).
-    $tibMap = loadTibetan($TIBETAN_XML);
+    $tibMap = mng_cached('tibetan', $TIBETAN_XML, 'loadTibetan');
     foreach (($tibMap[$ref] ?? []) as $t) {
             $defParts = [];
             if ($t['skt'] !== '') $defParts[] = '[skt: ' . $t['skt'] . ']';
@@ -777,7 +779,7 @@ if ($ref !== '') {
         }
 
         // Merge lk4 items — Tibetan-Mongolian dictionary entries keyed by Tibetan ref
-        $lk4Map = loadLk4($LK4_XML);
+        $lk4Map = mng_cached('lk4', $LK4_XML, 'loadLk4');
         foreach (($lk4Map[$ref] ?? []) as $lk4) {
             $mngEsc  = htmlspecialchars($lk4['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $tibEsc  = htmlspecialchars($lk4['tib'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -793,7 +795,7 @@ if ($ref !== '') {
         }
 
         // Merge saran items — same structure as lk4
-        $saranMap = loadSaran($SARAN_XML);
+        $saranMap = mng_cached('saran', $SARAN_XML, 'loadSaran');
         foreach (($saranMap[$ref] ?? []) as $saran) {
             $mngEsc  = htmlspecialchars($saran['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $tibEsc  = htmlspecialchars($saran['tib'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -809,7 +811,7 @@ if ($ref !== '') {
         }
 
         // Merge raghu items — Sanskrit-Mongolian dictionary entries keyed by canonical ref
-        $raghuMap = loadRaghu($RAGHU_XML);
+        $raghuMap = mng_cached('raghu', $RAGHU_XML, 'loadRaghu');
         foreach (($raghuMap[$ref] ?? []) as $rg) {
             $mngEsc  = htmlspecialchars($rg['mng'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $sktEsc  = htmlspecialchars($rg['skt'],  ENT_XML1 | ENT_QUOTES, 'UTF-8');

@@ -93,7 +93,10 @@ services:
             - <<: *mng
               source: ${MNG_DIR:?MNG_DIR must be set}/gramm
               target: /www/mng/gramm/data
-            - *tmp
+            # larger than the others: holds the /mng/ XML caches (~45 MB, mng_cache.php)
+            - <<: *tmp
+              tmpfs:
+                  size: 134217728   # 128 MiB
         expose:
             - 9000
         healthcheck:

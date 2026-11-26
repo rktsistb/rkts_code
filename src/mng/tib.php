@@ -13,6 +13,8 @@
  *   ./xml/saran.xml    : <list>/<entry> with <tib>, <mng>, <refs>/<ref>
  */
 
+require_once __DIR__ . '/mng_cache.php';   // rkts_code: parsed XML cached in OPcache
+
 // ── Configuration ────────────────────────────────────────────────
 $XML_DIR     = __DIR__ . '/xml';
 $TIBETAN_XML = $XML_DIR . '/Mv.xml';
@@ -164,10 +166,10 @@ function searchTibetan(string $query, array $items): array {
 // ── Dispatch ─────────────────────────────────────────────────────
 $query = isset($_GET['q']) ? trim((string)$_GET['q']) : '';
 
-$tibItems   = loadTibetanItems($TIBETAN_XML);
-$lk4Items   = loadLk4Items($LK4_XML);
-$saranItems = loadSaranItems($SARAN_XML);
-$rootIndex  = loadRootIndex($ROOT_XML);
+$tibItems   = mng_cached('tibetan-items', $TIBETAN_XML, 'loadTibetanItems');
+$lk4Items   = mng_cached('lk4-items', $LK4_XML, 'loadLk4Items');
+$saranItems = mng_cached('saran-items', $SARAN_XML, 'loadSaranItems');
+$rootIndex  = mng_cached('root-index', $ROOT_XML, 'loadRootIndex');
 $allItems   = array_merge($tibItems, $lk4Items, $saranItems);
 
 $results    = [];
