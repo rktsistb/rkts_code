@@ -1,3 +1,5 @@
+@import url("fonts.css");
+
 :root {
     --primary-color: #1a3e72;
     --secondary-color: #2a5ea7;
@@ -228,7 +230,7 @@ p, li {
     line-height: 1.25;
     opacity: 0.95;
     color: var(--secondary-color);
-    font-family: 'Noto Sans Tibetan', 'Noto Sans', sans-serif;
+    font-family: 'Noto Sans Tibetan', 'Noto Serif Tibetan', 'Noto Sans', sans-serif;
     white-space: nowrap;
 }
 
@@ -1124,7 +1126,7 @@ footer {
 
 .tibetan-translation {
     font-size: calc(1.03rem + 2px);
-    font-family: 'Noto Sans Tibetan', 'Noto Sans', sans-serif;
+    font-family: 'Noto Sans Tibetan', 'Noto Serif Tibetan', 'Noto Sans', sans-serif;
     line-height: 1.9;
 }
 
@@ -1587,7 +1589,7 @@ footer .container {
             transition: all .15s;
         }
         .canon-tab-bar .btn .tib {
-            font-family: 'Noto Sans Tibetan','Noto Sans',sans-serif;
+            font-family: 'Noto Sans Tibetan', 'Noto Serif Tibetan', 'Noto Sans',sans-serif;
             font-size: 1.25rem;
             display: block;
         }
@@ -1637,7 +1639,7 @@ footer .container {
         .rkts-result-title a { text-decoration:none; color:inherit; }
         .rkts-result-title a:hover { text-decoration:underline; }
         .script-text.tib {
-            font-family: 'Noto Sans Tibetan','Noto Sans',sans-serif;
+            font-family: 'Noto Sans Tibetan', 'Noto Serif Tibetan', 'Noto Sans',sans-serif;
             font-size:1.35rem; line-height:1.8;
         }
 

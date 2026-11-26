@@ -15,18 +15,24 @@ const copies = [
     ['chart.js/dist', 'chart.js'],
     ['lunr/lunr.js', 'lunr/lunr.js'],
     ['lunr/lunr.min.js', 'lunr/lunr.min.js'],
-    ['@fontsource/noto-serif/400.css', 'noto-serif/400.css'],
-    ['@fontsource/noto-serif/500.css', 'noto-serif/500.css'],
-    ['@fontsource/noto-serif/400-italic.css', 'noto-serif/400-italic.css'],
-    ['@fontsource/noto-serif/600.css', 'noto-serif/600.css'],
-    ['@fontsource/noto-serif/files', 'noto-serif/files', (f) => !/\.woff2?$/.test(f) || /-(400-normal|500-normal|600-normal|400-italic)\.woff2?$/.test(f)],
-    // /mng/ (Mongolian dictionary)
-    ['@fontsource/eb-garamond/400.css', 'eb-garamond/400.css'],
-    ['@fontsource/eb-garamond/500.css', 'eb-garamond/500.css'],
-    ['@fontsource/eb-garamond/600.css', 'eb-garamond/600.css'],
-    ['@fontsource/eb-garamond/400-italic.css', 'eb-garamond/400-italic.css'],
-    ['@fontsource/eb-garamond/files', 'eb-garamond/files', (f) => !/\.woff2?$/.test(f) || /-(400-normal|500-normal|600-normal|400-italic)\.woff2?$/.test(f)],
 ];
+
+// Web fonts (@fontsource, self-hosted instead of Google Fonts). Faces per family: the weights and
+// styles the pages use. Each face's CSS uses unicode-range, so browsers only download the files
+// for scripts a page actually contains. The CSS files keep their names: <weight>[-italic].css
+const fonts = {
+    'noto-sans':           ['400', '500', '600', '700', '800', '400-italic', '600-italic', '700-italic'], // rKTs body/headings (style.css)
+    'noto-serif':          ['400', '500', '600', '400-italic', '600-italic'],         // bodong.html, /mng/
+    'eb-garamond':         ['400', '500', '600', '400-italic', '500-italic', '600-italic'], // /mng/
+    'noto-serif-tibetan':  ['400', '600', '700'],                                      // Tibetan (style.css, /mng/)
+    'noto-sans-mongolian': ['400'],                                                    // Mongolian script fallback
+    'jomolhari':           ['400'],                                                    // Tibetan in handlist.html
+};
+for (const [family, faces] of Object.entries(fonts)) {
+    for (const face of faces) copies.push([`@fontsource/${family}/${face}.css`, `${family}/${face}.css`]);
+    const wanted = new RegExp(`-(${faces.map((f) => (f.includes('-') ? f : `${f}-normal`)).join('|')})\\.woff2?$`);
+    copies.push([`@fontsource/${family}/files`, `${family}/files`, (f) => !/\.woff2?$/.test(f) || wanted.test(f)]);
+}
 
 rmSync(out, { recursive: true, force: true });
 for (const [from, to, filter] of copies) {

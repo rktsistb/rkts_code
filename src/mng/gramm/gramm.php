@@ -515,9 +515,13 @@ if ($ref !== '') {
 <link rel="stylesheet" href="../../vendor/eb-garamond/500.css">
 <link rel="stylesheet" href="../../vendor/eb-garamond/600.css">
 <link rel="stylesheet" href="../../vendor/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../../vendor/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../../vendor/eb-garamond/600-italic.css">
 <link rel="stylesheet" href="../../vendor/noto-serif/400.css">
 <link rel="stylesheet" href="../../vendor/noto-serif/600.css">
 <link rel="stylesheet" href="../../vendor/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../../vendor/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../../vendor/noto-sans-mongolian/400.css">
 <style>
   :root {
       --paper:     #ffffff;
@@ -968,7 +972,7 @@ if ($ref !== '') {
 
   /* Mongolian script within a paragraph */
   .mng-script {
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.55em;
       writing-mode: vertical-lr;
       -webkit-writing-mode: vertical-lr;

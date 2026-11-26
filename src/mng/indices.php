@@ -140,9 +140,13 @@ if ($dq !== '') {
 <link rel="stylesheet" href="../vendor/eb-garamond/500.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/600.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/600-italic.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400.css">
 <link rel="stylesheet" href="../vendor/noto-serif/600.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../vendor/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../vendor/noto-sans-mongolian/400.css">
 <style>
   :root {
       --paper:     #ffffff;
@@ -280,7 +284,7 @@ if ($dq !== '') {
       margin-bottom: .4rem; flex-wrap: wrap;
   }
   .def-result-hw .uni {
-      font-family: "Mongolian Baiti", serif; font-size: 1.6rem; line-height: 1.1;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif; font-size: 1.6rem; line-height: 1.1;
       writing-mode: vertical-lr; -webkit-writing-mode: vertical-lr; color: var(--ink);
   }
   .def-result-hw .hw-text { display: flex; flex-direction: column; gap: .05rem; }
@@ -347,7 +351,7 @@ if ($dq !== '') {
   }
   .def-result-example:first-of-type { border-top: none; }
   .def-result-example .ex-uni {
-      font-family: "Mongolian Baiti", serif; font-size: 1.3rem;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif; font-size: 1.3rem;
       line-height: 1.1; color: var(--ink); flex-shrink: 0;
       writing-mode: vertical-lr; -webkit-writing-mode: vertical-lr;
   }

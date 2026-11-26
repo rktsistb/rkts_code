@@ -1,0 +1,16 @@
+/* Self-hosted web fonts (vendor/, pinned in vendor/package.json), imported by style.css.
+ * Each face's CSS uses unicode-range: the Tibetan and Mongolian files are only downloaded
+ * by pages that contain those scripts. */
+@import url("../vendor/noto-sans/400.css");
+@import url("../vendor/noto-sans/500.css");
+@import url("../vendor/noto-sans/600.css");
+@import url("../vendor/noto-sans/700.css");
+@import url("../vendor/noto-sans/800.css");
+@import url("../vendor/noto-sans/400-italic.css");
+@import url("../vendor/noto-sans/600-italic.css");
+@import url("../vendor/noto-sans/700-italic.css");
+@import url("../vendor/noto-serif-tibetan/400.css");
+@import url("../vendor/noto-serif-tibetan/600.css");
+@import url("../vendor/noto-serif-tibetan/700.css");
+@import url("../vendor/noto-sans-mongolian/400.css");
+@import url("../vendor/jomolhari/400.css");

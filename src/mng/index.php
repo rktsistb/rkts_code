@@ -892,9 +892,15 @@ if ($ref !== '') {
 <link rel="stylesheet" href="../vendor/eb-garamond/500.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/600.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/600-italic.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400.css">
 <link rel="stylesheet" href="../vendor/noto-serif/600.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../vendor/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../vendor/noto-sans-mongolian/400.css">
+<link rel="stylesheet" href="../vendor/noto-serif-tibetan/400.css">
+<link rel="stylesheet" href="../vendor/noto-serif-tibetan/600.css">
 <style>
   :root {
       --paper:     #ffffff;      /* page bg — white */
@@ -1172,7 +1178,7 @@ if ($ref !== '') {
   .result-list .uni {
       writing-mode: vertical-lr;
       -webkit-writing-mode: vertical-lr;
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.1rem; line-height: 1.05;
       color: var(--ink);
       min-height: 1.6em;
@@ -1225,7 +1231,7 @@ if ($ref !== '') {
   .head-uni {
       writing-mode: vertical-lr;
       -webkit-writing-mode: vertical-lr;
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 2.3rem; line-height: 1.05;
       color: var(--ink);
       flex-shrink: 0; min-height: 3em;
@@ -1299,7 +1305,7 @@ if ($ref !== '') {
   .entry-uni {
       writing-mode: vertical-lr;
       -webkit-writing-mode: vertical-lr;
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.75rem; line-height: 1.05;
       color: var(--ink);
       flex-shrink: 0; min-height: 2em;
@@ -1307,7 +1313,7 @@ if ($ref !== '') {
 
   /* Tibetan/lk4/saran entry: mng as single horizontal string */
   .tib-mng {
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.75rem;
       line-height: 1.3;
       color: var(--ink);
@@ -1355,7 +1361,7 @@ if ($ref !== '') {
       padding: .45rem 0 .45rem 1rem;
   }
   .entry-item.saran-entry .saran-mng {
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.55rem; line-height: 1.3;
       color: var(--ink); flex-shrink: 0;
       writing-mode: horizontal-tb;
@@ -1407,7 +1413,7 @@ if ($ref !== '') {
       padding: .25rem 0; color: var(--ink-soft);
   }
   .example + .example { border-top: 1px dotted var(--paper-2); }
-  .example .uni { font-family: "Mongolian Baiti", serif; font-size: 1.4rem; color: var(--ink); line-height: 1.1; }
+  .example .uni { font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif; font-size: 1.4rem; color: var(--ink); line-height: 1.1; }
   .example .tr  { font-family: "EB Garamond", serif; font-style: italic; margin-left: .5em; }
   .example .ui  { font-family: "EB Garamond", serif; font-style: italic; margin-left: .5em; }
   .example .def { color: var(--ink-soft); }
@@ -1493,7 +1499,7 @@ if ($ref !== '') {
       border-color: var(--accent-2); background: var(--highlight);
   }
   .see-also-link .sa-uni {
-      font-family: "Mongolian Baiti", "Noto Serif", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Noto Serif", serif;
       font-size: 1.3rem; line-height: 1;
       writing-mode: vertical-lr;
   }
@@ -1573,7 +1579,7 @@ if ($ref !== '') {
       border-color: var(--accent-2); background: var(--highlight);
   }
   .rel-link .sa-uni {
-      font-family: "Mongolian Baiti", "Noto Serif", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Noto Serif", serif;
       font-size: 1.3rem; line-height: 1;
       writing-mode: vertical-lr;
   }

@@ -194,9 +194,15 @@ if ($query !== '') {
 <link rel="stylesheet" href="../vendor/eb-garamond/500.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/600.css">
 <link rel="stylesheet" href="../vendor/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../vendor/eb-garamond/600-italic.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400.css">
 <link rel="stylesheet" href="../vendor/noto-serif/600.css">
 <link rel="stylesheet" href="../vendor/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../vendor/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../vendor/noto-sans-mongolian/400.css">
+<link rel="stylesheet" href="../vendor/noto-serif-tibetan/400.css">
+<link rel="stylesheet" href="../vendor/noto-serif-tibetan/600.css">
 <style>
   :root {
       --paper:     #ffffff;
@@ -373,7 +379,7 @@ if ($query !== '') {
 
   /* ── Mongolian script: single horizontal string ── */
   .tib-mng {
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1.75rem;
       line-height: 1.3;
       color: var(--ink);
@@ -462,7 +468,7 @@ if ($query !== '') {
       background: var(--accent); color: #fff; border-color: var(--accent);
   }
   .chip-mng {
-      font-family: "Mongolian Baiti", serif;
+      font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif;
       font-size: 1rem;
       color: var(--ink);
       writing-mode: vertical-lr;
