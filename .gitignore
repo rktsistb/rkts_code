@@ -1,0 +1,11 @@
+# real configuration (the example is tracked)
+.env
+env/docker.env
+# local secrets (none needed on main; the notes branch uses secrets/rkts_users)
+secrets/
+
+# local runtime state
+dist/
+
+*~
+*.log

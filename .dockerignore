@@ -1,0 +1,7 @@
+# allowlist: the build context is only what the images need
+*
+!src/
+!docker/
+**/*.md
+**/*~
+**/.*
