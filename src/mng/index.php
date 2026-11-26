@@ -887,6 +887,14 @@ if ($ref !== '') {
 } elseif ($query !== '') {
     $results = sortSearchResults(searchWords($query, $roots, $contains, $fuzzy));
 }
+// rkts_code: render at most WORD_MAX_RESULTS headwords (all are still found and sorted, the header keeps the
+// real total); building the HTML for ~14k hits ("a", contains) took over a second.
+const WORD_MAX_RESULTS = 1000;
+$shownResults = array_slice($results, 0, WORD_MAX_RESULTS);
+$wordCapNote  = count($results) > WORD_MAX_RESULTS
+    ? '<p class="no-results">Showing the first ' . WORD_MAX_RESULTS . ' of ' . count($results)
+      . ' matches. Please refine your search (longer string, beginning with instead of containing).</p>'
+    : '';
 ?>
 <!doctype html>
 <html lang="en">
@@ -2498,8 +2506,9 @@ if ($entryXml !== null) {
   <?php if (!$results): ?>
     <p class="no-results">No words <?= $contains ? 'contain' : 'begin with' ?> this string<?= $fuzzy ? ' (approximate vowel match)' : '' ?>.</p>
   <?php else: ?>
+<?= $wordCapNote ?>
     <ul class="result-list">
-      <?php foreach ($results as $r): ?>
+      <?php foreach ($shownResults as $r): ?>
         <?php
           // Collect extra unicode forms from variants (exclude the primary unicode)
           $uniVariants = [];
@@ -2536,6 +2545,7 @@ if ($entryXml !== null) {
         </li>
       <?php endforeach; ?>
     </ul>
+<?= $wordCapNote ?>
   <?php endif; ?>
 
 <?php else: ?>
