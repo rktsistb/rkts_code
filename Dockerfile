@@ -1,9 +1,11 @@
-# rKTs: two images from one Dockerfile, so both always carry the same code version.
+# rKTs: three images from one Dockerfile, so they always carry the same code version.
 #
 #   docker build --target nginx -t rkts_cirdis/rkts-nginx:<tag> .
 #   docker build --target php   -t rkts_cirdis/rkts-php:<tag> .
+#   docker build --target sync  -t rkts_cirdis/rkts-sync:<tag> .
 #
-# The data tree is not part of either image: it is bind-mounted read-only at /www/data.
+# The data is not part of any image: sync keeps the data checkouts up to date, nginx and php
+# mount them read-only.
 
 # ── nginx: static site + reverse proxy for analytics_collections.php ────────────
 FROM nginx:stable-trixie AS nginx
@@ -39,3 +41,21 @@ COPY src/mng/gramm/gramm.php /www/mng/gramm/
 # fallback: never run as root, even if a deploy forgets `user:`
 USER rkts
 EXPOSE 9000
+
+
+# ── sync: keeps the data checkouts (rkts1 data/, mongol) up to date ─────────────
+FROM debian:trixie-slim AS sync
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /srv/rkts1 /srv/mongol && \
+    find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
+    useradd --system --uid 10002 --no-create-home --shell /usr/sbin/nologin rkts-data
+
+COPY docker/sync/rkts-data-sync docker/sync/rkts-data-loop /usr/local/bin/
+
+# git's config and credentials home on the tmpfs (root fs is read-only)
+ENV HOME=/tmp
+USER rkts-data
+ENTRYPOINT ["/usr/local/bin/rkts-data-loop"]

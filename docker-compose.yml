@@ -5,7 +5,8 @@
 #
 # Only nginx publishes a port. php-fpm is reachable inside the stack network only.
 
-# Read-only site: no login, no secrets, nothing writable except each container's tmpfs /tmp.
+# Read-only site: no login, no secrets. Only sync writes: it keeps the two data checkouts
+# (RKTS_DIR, MNG_DIR) up to date; nginx and php mount them read-only.
 
 x-hardening: &hardening
     read_only: true
@@ -17,7 +18,7 @@ x-hardening: &hardening
 
 x-data: &data
     type: bind
-    source: ${RKTS_DATA_DIR:?RKTS_DATA_DIR must be set}
+    source: ${RKTS_DIR:?RKTS_DIR must be set}/data
     target: /www/data
     read_only: true
 
@@ -82,3 +83,28 @@ services:
             timeout: 3s
             start_period: 10s
             retries: 3
+
+    sync:
+        <<: *hardening         # always one replica: two would write the same checkouts
+        image: ${IMAGE_NAMESPACE:-rkts_cirdis}/rkts-sync:${TAG:?TAG must be set}
+        # owner of RKTS_DIR and MNG_DIR on the host (the image's own user)
+        user: "10002:10002"
+        environment:
+            - RKTS_REPO_URL=${RKTS_REPO_URL:-https://github.com/brunogml/rkts1}
+            - MNG_REPO_URL=${MNG_REPO_URL:-https://github.com/brunogml/mongol}
+            - RKTS_SYNC_INTERVAL=${RKTS_SYNC_INTERVAL:-900}
+        volumes:
+            - type: bind
+              source: ${RKTS_DIR:?RKTS_DIR must be set}
+              target: /srv/rkts1
+            - type: bind
+              source: ${MNG_DIR:?MNG_DIR must be set}
+              target: /srv/mongol
+            - *tmp
+        healthcheck:
+            # unhealthy after 3 h without a successful sync
+            test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/rkts-sync.ok -mmin -180)\""]
+            interval: 5m
+            timeout: 10s
+            start_period: 1m
+            retries: 1

@@ -1,0 +1,25 @@
+#!/bin/sh
+# rkts-data-sync <checkout dir>
+#
+# Fast-forwards a read-only data checkout (rkts1 data/, mongol) to its upstream branch.
+# Called by rkts-data-loop (sync service). Exits quietly when upstream hasn't moved. Fails
+# (non-zero, in the service log) if upstream history was rewritten or local changes
+# are in the way: the live data then stays as it is until someone looks.
+set -eu
+
+dir=${1:?usage: rkts-data-sync <checkout dir>}
+cd "$dir"
+
+# one run per checkout at a time
+exec 9>"$(git rev-parse --git-dir)/rkts-data-sync.lock"
+flock -n 9 || { echo "another sync is running"; exit 0; }
+
+branch=$(git symbolic-ref --short HEAD)
+remote=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+[ -n "$remote" ] || { echo "origin has no branch $branch" >&2; exit 1; }
+before=$(git rev-parse HEAD)
+[ "$remote" = "$before" ] && exit 0
+
+git fetch --quiet origin "$branch"
+git merge --ff-only --quiet FETCH_HEAD
+echo "updated $branch $(git rev-parse --short "$before")..$(git rev-parse --short HEAD)"

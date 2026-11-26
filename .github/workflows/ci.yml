@@ -1,6 +1,6 @@
 name: rKTs-CI
 
-# Builds both images on every push and pull request; pushes them (tag = git SHA) only
+# Builds all three images on every push and pull request; pushes them (tag = git SHA) only
 # from main, and only once the registry secrets exist.
 #
 # Repository settings needed for pushing:
@@ -59,3 +59,11 @@ jobs:
           target: php
           push: ${{ env.PUSH == 'true' }}
           tags: ${{ env.IMAGE_NAMESPACE }}/rkts-php:${{ github.sha }}
+
+      - name: Build (and push) sync
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: sync
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ env.IMAGE_NAMESPACE }}/rkts-sync:${{ github.sha }}

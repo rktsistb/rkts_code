@@ -33,3 +33,11 @@ services:
             - ./src/mng/img.php:/www/mng/img.php:ro
             - ./src/mng/indices.php:/www/mng/indices.php:ro
             - ./src/mng/gramm/gramm.php:/www/mng/gramm/gramm.php:ro
+
+    # never syncs your working checkouts unless asked: docker compose --profile sync up
+    sync:
+        build:
+            context: .
+            target: sync
+        profiles: [sync]
+        security_opt: [no-new-privileges:true]

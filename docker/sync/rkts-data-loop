@@ -1,0 +1,39 @@
+#!/bin/sh
+# rkts-data-loop: entrypoint of the sync service. Clones the two data repos into their (empty)
+# mounts on first start, then fast-forwards them every RKTS_SYNC_INTERVAL seconds.
+#
+#   /srv/rkts1   RKTS_REPO_URL, partial clone, only data/ checked out
+#   /srv/mongol  MNG_REPO_URL, full clone (files not in git, e.g. page scans, are kept)
+#
+# /tmp/rkts-sync.ok is touched at start and after each fully successful cycle; the
+# healthcheck turns unhealthy when it is older than 3 h (sync keeps failing).
+set -u
+umask 022                     # files stay readable for the nginx and php users
+interval=${RKTS_SYNC_INTERVAL:-900}
+ok=/tmp/rkts-sync.ok
+
+# clone <dir> <url> [sparse dir]: only into an empty mount
+clone() {
+    [ -e "$1/.git" ] && return 0
+    [ -z "$(ls -A "$1")" ] || { echo "$1 is neither empty nor a git checkout" >&2; return 1; }
+    echo "cloning $2 into $1 (first start, may take a while)"
+    if [ -n "${3:-}" ]; then
+        git clone --quiet --filter=blob:none --sparse "$2" "$1" && git -C "$1" sparse-checkout set "$3"
+    else
+        git clone --quiet "$2" "$1"
+    fi
+}
+
+cycle() {
+    rc=0
+    { clone /srv/rkts1 "$RKTS_REPO_URL" data && rkts-data-sync /srv/rkts1; } || rc=1
+    { clone /srv/mongol "$MNG_REPO_URL" && rkts-data-sync /srv/mongol; } || rc=1
+    return $rc
+}
+
+trap 'exit 0' TERM INT
+touch "$ok"
+while :; do
+    if cycle; then touch "$ok"; else echo "sync cycle failed, data left as it is" >&2; fi
+    sleep "$interval" & wait $!
+done
