@@ -6,17 +6,18 @@
  * mng_defsearch_rows() instead yields only the rows whose text can contain the query, from an
  * SQLite database built from the same JSON:
  *
- *   row(id, dico, json)   every JSON row, id = global order (files in glob order, rows in file order)
- *   txt(rowid, t)         contentless FTS5 trigram index over mb_strtolower(def) and the
- *                         mb_strtolower(def) of every example (exactly what indices.php compares)
+ *   row(id, dico, json, t)  every JSON row, id = global order (files in glob order, rows in file
+ *                           order); t = mb_strtolower(def) and the mb_strtolower(def) of every
+ *                           example, newline-joined (exactly the texts indices.php compares)
+ *   txt(rowid, t)           contentless FTS5 trigram index over the same t
  *
- * A query becomes "all its trigrams present", a superset of the real matches; indices.php's
- * own check then runs on these rows as before, in the same order, so results are unchanged.
- * Queries shorter than 3 characters, a missing/stale database or any error use the JSON files
- * as before. The database is (re)built after the response is sent, by the first search that
+ * A query of 3+ characters becomes "all its trigrams present" (FTS5); a shorter one is an
+ * instr() scan over row.t (no index, but no JSON decoding either). Both give a superset of the
+ * real matches; indices.php's own check then runs on these rows as before, in the same order,
+ * so results are unchanged. A missing/stale database or any error uses the JSON files as before. The database is (re)built after the response is sent, by the first search that
  * finds it missing; its name contains a signature of the JSON files (names, mtimes, sizes) and
  * of this file, so a data sync or a code change triggers a rebuild. It lives in MNG_DEFSEARCH_DIR,
- * a volume only php writes to (~130 MB).
+ * a volume only php writes to (~170 MB).
  */
 
 const MNG_DEFSEARCH_DIR = __DIR__ . '/cache';
@@ -34,20 +35,28 @@ function mng_defsearch_rows(string $indicesDir, string $qLower, array $dicos): G
     $chars = mb_str_split($qLower, 1, 'UTF-8');
 
     $stmt = null;
-    if (count($chars) >= 3 && is_file($db)) {
+    if ($chars && is_file($db)) {
         try {
             $pdo = new PDO('sqlite:' . $db, null, null, [
                 PDO::ATTR_ERRMODE         => PDO::ERRMODE_EXCEPTION,
                 PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
             ]);
-            $grams = [];
-            for ($i = 0; $i + 3 <= count($chars); $i++) {
-                $g = implode('', array_slice($chars, $i, 3));
-                $grams[$g] = '"' . str_replace('"', '""', $g) . '"';
+            // dictionary filter in SQL too (the PHP check below stays): a short query on one
+            // small dictionary then only scans that dictionary's rows (index row_dico)
+            $in   = $dicos ? ' AND r.dico IN (' . implode(',', array_fill(0, count($dicos), '?')) . ')' : '';
+            if (count($chars) >= 3) {
+                $grams = [];
+                for ($i = 0; $i + 3 <= count($chars); $i++) {
+                    $g = implode('', array_slice($chars, $i, 3));
+                    $grams[$g] = '"' . str_replace('"', '""', $g) . '"';
+                }
+                $stmt = $pdo->prepare("SELECT r.dico, r.json FROM txt JOIN row r ON r.id = txt.rowid
+                                       WHERE txt MATCH ?$in ORDER BY r.id");
+                $stmt->execute([implode(' AND ', $grams), ...$dicos]);
+            } else {
+                $stmt = $pdo->prepare("SELECT r.dico, r.json FROM row r WHERE instr(r.t, ?) > 0$in ORDER BY r.id");
+                $stmt->execute([$qLower, ...$dicos]);
             }
-            $stmt = $pdo->prepare('SELECT r.dico, r.json FROM txt JOIN row r ON r.id = txt.rowid
-                                   WHERE txt MATCH ? ORDER BY r.id');
-            $stmt->execute([implode(' AND ', $grams)]);
         } catch (Throwable $e) {
             // nothing else writes to the database, so an error means it's damaged: drop it, the next search rebuilds
             error_log('mng_defsearch: ' . $e->getMessage() . ', using the JSON files, database removed');
@@ -60,9 +69,15 @@ function mng_defsearch_rows(string $indicesDir, string $qLower, array $dicos): G
     }
 
     if ($stmt !== null) {
-        foreach ($stmt as [$dico, $json]) {
-            if ($dicos && !in_array($dico, $dicos, true)) continue;
-            yield [$dico, json_decode($json, true)];
+        try {
+            foreach ($stmt as [$dico, $json]) {
+                if ($dicos && !in_array($dico, $dicos, true)) continue;
+                yield [$dico, json_decode($json, true)];
+            }
+        } catch (PDOException $e) {
+            // damaged while reading: this one result list stays incomplete, the next search rebuilds
+            error_log('mng_defsearch: ' . $e->getMessage() . ' while reading, database removed');
+            @unlink($db);
         }
         return;
     }
@@ -91,11 +106,11 @@ function mng_defsearch_build(array $files, string $db): void {
     try {
         $pdo = new PDO('sqlite:' . $tmp, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $pdo->exec("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
-            CREATE TABLE row(id INTEGER PRIMARY KEY, dico TEXT NOT NULL, json TEXT NOT NULL);
+            CREATE TABLE row(id INTEGER PRIMARY KEY, dico TEXT NOT NULL, json TEXT NOT NULL, t TEXT NOT NULL);
             CREATE VIRTUAL TABLE txt USING fts5(t, content='', detail='none',
                                                 tokenize='trigram case_sensitive 1');");
         $pdo->beginTransaction();
-        $insRow = $pdo->prepare('INSERT INTO row(id, dico, json) VALUES (?, ?, ?)');
+        $insRow = $pdo->prepare('INSERT INTO row(id, dico, json, t) VALUES (?, ?, ?, ?)');
         $insTxt = $pdo->prepare('INSERT INTO txt(rowid, t) VALUES (?, ?)');
         $id = 0;
         foreach ($files as $file) {
@@ -106,13 +121,14 @@ function mng_defsearch_build(array $files, string $db): void {
                 $id++;
                 $text = [mb_strtolower($row['def'] ?? '', 'UTF-8')];
                 foreach ($row['examples'] ?? [] as $ex) $text[] = mb_strtolower($ex['def'] ?? '', 'UTF-8');
-                $insRow->execute([$id, $dico, json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
-                $insTxt->execute([$id, implode("\n", $text)]);
+                $text = implode("\n", $text);
+                $insRow->execute([$id, $dico, json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $text]);
+                $insTxt->execute([$id, $text]);
             }
             unset($rows);
         }
         $pdo->commit();
-        $pdo->exec("INSERT INTO txt(txt) VALUES ('optimize')");
+        $pdo->exec("CREATE INDEX row_dico ON row(dico, id); INSERT INTO txt(txt) VALUES ('optimize'); ANALYZE;");
         $pdo = null;
         if (!rename($tmp, $db)) throw new RuntimeException("rename to $db failed");
     } catch (Throwable $e) {
