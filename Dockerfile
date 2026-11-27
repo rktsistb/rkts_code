@@ -33,6 +33,14 @@ EXPOSE 8080
 # capabilities except the ones it needs (see docker-compose.yml)
 
 
+# ── phpfiles: every .php file from src/, directory structure kept ────────────────
+# Which scripts can be called is decided by nginx (exact location per entry point, every
+# other .php → 404); the php image simply has all of them, so include files need no entry here.
+FROM debian:trixie-slim AS phpfiles
+COPY src/ /src/
+RUN find /src -type f ! -name '*.php' -delete && find /src -type d -empty -delete
+
+
 # ── php: php-fpm for analytics_collections.php and /mng/ (reads data, writes nothing) ─
 FROM php:8.4-fpm-trixie AS php
 
@@ -43,10 +51,9 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && \
 
 COPY docker/php/rkts.ini "$PHP_INI_DIR/conf.d/zz-rkts.ini"
 COPY docker/php/zz-rkts-pool.conf /usr/local/etc/php-fpm.d/zz-rkts.conf
-# only the scripts nginx forwards (save_note2.php is not served: no notes, no login)
-COPY src/pages/analytics_collections.php /www/pages/
-COPY src/mng/index.php src/mng/tib.php src/mng/img.php src/mng/indices.php /www/mng/
-COPY src/mng/gramm/gramm.php /www/mng/gramm/
+# all PHP files; nginx forwards only the allowlisted entry points (save_note2.php is present
+# but not routed: no notes, no login)
+COPY --from=phpfiles /src/ /www/
 
 # fallback: never run as root, even if a deploy forgets `user:`
 USER rkts
