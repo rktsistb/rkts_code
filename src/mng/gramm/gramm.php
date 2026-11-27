@@ -511,17 +511,17 @@ if ($ref !== '') {
     elseif ($section !== '') echo ' · ' . h($section);
     elseif ($query !== '')   echo ' · ' . h($query);
 ?></title>
-<link rel="stylesheet" href="../../vendor/eb-garamond/400.css">
-<link rel="stylesheet" href="../../vendor/eb-garamond/500.css">
-<link rel="stylesheet" href="../../vendor/eb-garamond/600.css">
-<link rel="stylesheet" href="../../vendor/eb-garamond/400-italic.css">
-<link rel="stylesheet" href="../../vendor/eb-garamond/500-italic.css">
-<link rel="stylesheet" href="../../vendor/eb-garamond/600-italic.css">
-<link rel="stylesheet" href="../../vendor/noto-serif/400.css">
-<link rel="stylesheet" href="../../vendor/noto-serif/600.css">
-<link rel="stylesheet" href="../../vendor/noto-serif/400-italic.css">
-<link rel="stylesheet" href="../../vendor/noto-serif/600-italic.css">
-<link rel="stylesheet" href="../../vendor/noto-sans-mongolian/400.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/400.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/500.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/600.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/eb-garamond/600-italic.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/noto-serif/400.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/noto-serif/600.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../../vendor/@fontsource/noto-sans-mongolian/400.css">
 <style>
   :root {
       --paper:     #ffffff;

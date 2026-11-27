@@ -178,7 +178,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'compare') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>rKTs - About</title>
-    <link href="../vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../vendor/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
     
     <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32x32.png">
@@ -370,7 +370,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'compare') {
     </div>
 </footer>
 
-<script src="../vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../vendor/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
 // ============================================================

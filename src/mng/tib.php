@@ -190,19 +190,19 @@ if ($query !== '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tibetan Search<?= $query !== '' ? ' · '.h($query) : '' ?> — Mongolian Dictionary</title>
-<link rel="stylesheet" href="../vendor/eb-garamond/400.css">
-<link rel="stylesheet" href="../vendor/eb-garamond/500.css">
-<link rel="stylesheet" href="../vendor/eb-garamond/600.css">
-<link rel="stylesheet" href="../vendor/eb-garamond/400-italic.css">
-<link rel="stylesheet" href="../vendor/eb-garamond/500-italic.css">
-<link rel="stylesheet" href="../vendor/eb-garamond/600-italic.css">
-<link rel="stylesheet" href="../vendor/noto-serif/400.css">
-<link rel="stylesheet" href="../vendor/noto-serif/600.css">
-<link rel="stylesheet" href="../vendor/noto-serif/400-italic.css">
-<link rel="stylesheet" href="../vendor/noto-serif/600-italic.css">
-<link rel="stylesheet" href="../vendor/noto-sans-mongolian/400.css">
-<link rel="stylesheet" href="../vendor/noto-serif-tibetan/400.css">
-<link rel="stylesheet" href="../vendor/noto-serif-tibetan/600.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/500.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/600.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/400-italic.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/500-italic.css">
+<link rel="stylesheet" href="../vendor/@fontsource/eb-garamond/600-italic.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/600.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/600-italic.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-sans-mongolian/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif-tibetan/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif-tibetan/600.css">
 <style>
   :root {
       --paper:     #ffffff;

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>rKTs - Page Viewer</title>
-    <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../vendor/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../configuration/style.css">
     <link rel="icon" type="image/png" sizes="32x32" href="../configuration/favicon-32x32.png">
     <style>
@@ -206,8 +206,8 @@
         </div>
     </footer>
 
-    <script src="../vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="../vendor/openseadragon/openseadragon.min.js"></script>
+    <script src="../vendor/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../vendor/openseadragon/build/openseadragon/openseadragon.min.js"></script>
     <script>
     (function () {
         // ── Helpers ──────────────────────────────────────────────────────────
@@ -254,7 +254,7 @@
 
             viewer = OpenSeadragon({
                 id: 'osd-viewer',
-                prefixUrl: '../vendor/openseadragon/images/',
+                prefixUrl: '../vendor/openseadragon/build/openseadragon/images/',
                 showNavigationControl: false,
                 showRotationControl: false,
                 animationTime: 0.4,

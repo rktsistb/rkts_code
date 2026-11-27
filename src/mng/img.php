@@ -21,7 +21,7 @@ if (!in_array($dic, DICTIONARIES, true)) not_found();
 if (!preg_match($volumePage ? '/^\d{1,4}-\d{1,4}$/' : '/^\d{1,5}$/', $p)) not_found();
 if ($dic === 'lamrd' && ((int)$p < 1 || (int)$p > 4)) not_found();   // 4 volumes
 
-$sdPath = '../vendor/openseadragon';   // pinned in vendor/package.json
+$sdPath = '../vendor/openseadragon/build/openseadragon';   // pinned in vendor/package.json
 
 // ---------- ID arithmetic (prev / next) ----------
 if (strcmp($dic, "lk4") == 0) {

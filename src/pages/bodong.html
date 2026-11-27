@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bodong Panchen — bka' 'bum portal</title>
-<link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
-<link rel="stylesheet" href="../vendor/noto-serif/400.css">
-<link rel="stylesheet" href="../vendor/noto-serif/500.css">
-<link rel="stylesheet" href="../vendor/noto-serif/600.css">
-<link rel="stylesheet" href="../vendor/noto-serif/400-italic.css">
+<link rel="stylesheet" href="../vendor/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/500.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/600.css">
+<link rel="stylesheet" href="../vendor/@fontsource/noto-serif/400-italic.css">
 <style>
 /* ── typography ── */
 
@@ -224,7 +224,7 @@ mark { background: #fde68a; border-radius: 2px; padding: 0 1px; }
 </div>
 
 
-<script src="../vendor/openseadragon/openseadragon.min.js"></script>
+<script src="../vendor/openseadragon/build/openseadragon/openseadragon.min.js"></script>
 <script>
 /* ═══════════════════════════════════════════════
    CONFIG
@@ -262,7 +262,7 @@ let osd        = null;
 function initOsd() {
   osd = OpenSeadragon({
     id:                    'osd-viewer',
-    prefixUrl:             '../vendor/openseadragon/images/',
+    prefixUrl:             '../vendor/openseadragon/build/openseadragon/images/',
     showNavigationControl: true,
     showRotationControl:   true,
     animationTime:         0.3,

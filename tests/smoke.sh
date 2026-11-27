@@ -52,7 +52,27 @@ status() {
 }
 
 echo "== stack"
-status 200 /healthz
+# reachable at all? Otherwise one clear message instead of every check failing
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/healthz")
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    case $rc in
+        6)  why="host not found" ;;
+        7)  why="connection refused: nothing listens there" ;;
+        28) why="no answer within 10 s" ;;
+        35|60) why="TLS error" ;;
+        *)  why="curl error $rc" ;;
+    esac
+    printf 'FAIL  stack not reachable at %s (%s)\n' "$base" "$why"
+    echo "      Is it running? docker compose ps; check the port (NGINX_PORT) and the URL."
+    exit 1
+fi
+if [ "$code" != 200 ]; then
+    printf 'FAIL  %s/healthz answers HTTP %s, expected 200: not the rKTs nginx, or it is unhealthy\n' "$base" "$code"
+    echo "      docker compose ps; docker compose logs nginx"
+    exit 1
+fi
+ok "/healthz -> 200"
 
 echo "== pages (static and every PHP entry point)"
 page /
