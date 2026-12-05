@@ -1,7 +1,7 @@
 #!/bin/sh
 # rkts-data-sync <checkout dir>
 #
-# Fast-forwards a read-only data checkout (rkts1 data/, mongol) to its upstream branch.
+# Fast-forwards a read-only data checkout (rkts_data, mng_data) to its upstream branch.
 # Called by rkts-data-loop (sync service). Exits quietly when upstream hasn't moved. Fails
 # (non-zero, in the service log) if upstream history was rewritten or local changes
 # are in the way: the live data then stays as it is until someone looks.

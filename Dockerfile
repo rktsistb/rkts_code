@@ -1,8 +1,8 @@
 # rKTs: three images from one Dockerfile, so they always carry the same code version.
 #
-#   docker build --target nginx -t rkts_cirdis/rkts-nginx:<tag> .
-#   docker build --target php   -t rkts_cirdis/rkts-php:<tag> .
-#   docker build --target sync  -t rkts_cirdis/rkts-sync:<tag> .
+#   docker build --target nginx -t rktsistb/rkts-istb:nginx-<tag> .
+#   docker build --target php   -t rktsistb/rkts-istb:php-<tag> .
+#   docker build --target sync  -t rktsistb/rkts-istb:sync-<tag> .
 #
 # The data is not part of any image: sync keeps the data checkouts up to date, nginx and php
 # mount them read-only.
@@ -60,13 +60,13 @@ USER rkts
 EXPOSE 9000
 
 
-# ── sync: keeps the data checkouts (rkts1 data/, mongol) up to date ─────────────
+# ── sync: keeps the data checkouts (rkts_data, mng_data) up to date ─────────────
 FROM debian:trixie-slim AS sync
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends git ca-certificates && \
     rm -rf /var/lib/apt/lists/* && \
-    mkdir -p /srv/rkts1 /srv/mongol && \
+    mkdir -p /srv/rkts_data /srv/mng_data && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
     useradd --system --uid 10002 --no-create-home --shell /usr/sbin/nologin rkts-data
 

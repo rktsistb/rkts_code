@@ -100,6 +100,7 @@ echo "== hardening (the stack's own rules)"
 status 404 /does-not-exist.php            # PHP outside the allowlist is neither run nor served
 status 404 /pages/save_note2.php
 status 404 /.git/config                   # dotfiles
+status 404 /data/.git/config              # the data checkout's own git dir
 status 403 '/mng/index.php' -X POST -d x  # GET only
 fetch / >/dev/null
 h=$(tr -d '\r' < "$tmp/head")

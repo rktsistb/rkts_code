@@ -6,7 +6,10 @@
 # Only nginx publishes a port. php-fpm is reachable inside the stack network only.
 
 # Read-only site: no login, no secrets. Only sync writes: it keeps the two data checkouts
-# (RKTS_DIR, MNG_DIR) up to date; nginx and php mount them read-only.
+# (RKTS_DIR: rktsistb/rkts_data, MNG_DIR: rktsistb/mng_data) up to date; nginx and php mount
+# them read-only.
+#
+# Images: one Docker Hub repo (IMAGE_REPO) for all three, tagged <service>-<commit SHA>.
 
 x-hardening: &hardening
     read_only: true
@@ -24,8 +27,8 @@ x-no-create: &no-create
 
 x-data: &data
     type: bind
-    source: ${RKTS_DIR:?RKTS_DIR must be set}/data
-    target: /www/data
+    source: ${RKTS_DIR:?RKTS_DIR must be set}
+    target: /www/data          # the checkout's .git is never served (nginx: no dotfiles)
     read_only: true
     bind: *no-create
 
@@ -43,7 +46,7 @@ x-tmp: &tmp
 services:
     nginx:
         <<: *hardening
-        image: ${IMAGE_NAMESPACE:-rkts_cirdis}/rkts-nginx:${TAG:?TAG must be set}
+        image: ${IMAGE_REPO:-rktsistb/rkts-istb}:nginx-${TAG:?TAG must be set}
         ports:
             - "${NGINX_PORT:?NGINX_PORT must be set}:8080"
         # master starts as root and drops its workers to the nginx user
@@ -67,7 +70,7 @@ services:
 
     php:
         <<: *hardening
-        image: ${IMAGE_NAMESPACE:-rkts_cirdis}/rkts-php:${TAG:?TAG must be set}
+        image: ${IMAGE_REPO:-rktsistb/rkts-istb}:php-${TAG:?TAG must be set}
         # writes nothing on the host, so a fixed unprivileged uid (the image's own user)
         user: "10001:10001"
         volumes:
@@ -94,21 +97,21 @@ services:
 
     sync:
         <<: *hardening         # always one replica: two would write the same checkouts
-        image: ${IMAGE_NAMESPACE:-rkts_cirdis}/rkts-sync:${TAG:?TAG must be set}
+        image: ${IMAGE_REPO:-rktsistb/rkts-istb}:sync-${TAG:?TAG must be set}
         # owner of RKTS_DIR and MNG_DIR on the host (the image's own user)
         user: "10002:10002"
         environment:
-            - RKTS_REPO_URL=${RKTS_REPO_URL:-https://github.com/brunogml/rkts1}
-            - MNG_REPO_URL=${MNG_REPO_URL:-https://github.com/brunogml/mongol}
+            - RKTS_REPO_URL=${RKTS_REPO_URL:-https://github.com/rktsistb/rkts_data}
+            - MNG_REPO_URL=${MNG_REPO_URL:-https://github.com/rktsistb/mng_data}
             - RKTS_SYNC_INTERVAL=${RKTS_SYNC_INTERVAL:-900}
         volumes:
             - type: bind
               source: ${RKTS_DIR:?RKTS_DIR must be set}
-              target: /srv/rkts1
+              target: /srv/rkts_data
               bind: *no-create
             - type: bind
               source: ${MNG_DIR:?MNG_DIR must be set}
-              target: /srv/mongol
+              target: /srv/mng_data
               bind: *no-create
             - *tmp
         healthcheck:

@@ -3,23 +3,23 @@
 # empty data directories, run tests/smoke.sh against them, check the logs, clean up. Used by CI
 # before pushing; locally after building, e.g.
 #
-#   for t in nginx php sync; do docker build -q --load --target $t -t "rkts_cirdis/rkts-${t}:test" .; done
+#   for t in nginx php sync; do docker build -q --load --target $t -t "rktsistb/rkts-istb:${t}-test" .; done
 #   tests/run.sh test
 #
-# Environment: IMAGE_NAMESPACE (default rkts_cirdis), SMOKE_PORT (default 18080). The sync service
+# Environment: IMAGE_REPO (default rktsistb/rkts-istb), SMOKE_PORT (default 18080). The sync service
 # is not started (it would clone from GitHub); its image is only checked for git and its scripts.
 # Exit code: non-zero on any failure.
 
 set -u
 tag=${1:?usage: tests/run.sh <image tag>}
-ns=${IMAGE_NAMESPACE:-rkts_cirdis}
+repo=${IMAGE_REPO:-rktsistb/rkts-istb}
 port=${SMOKE_PORT:-18080}
 project=rkts-smoke-$$
 data=$(mktemp -d)
 rc=0
 
 compose() {
-    TAG=$tag IMAGE_NAMESPACE=$ns NGINX_PORT=127.0.0.1:$port RKTS_DIR=$data/rkts1 MNG_DIR=$data/mongol \
+    TAG=$tag IMAGE_REPO=$repo NGINX_PORT=127.0.0.1:$port RKTS_DIR=$data/rkts_data MNG_DIR=$data/mng_data \
         docker compose -p "$project" -f docker-compose.yml "$@"
 }
 # shellcheck disable=SC2329  # called by the trap
@@ -27,11 +27,11 @@ cleanup() { compose down -v >/dev/null 2>&1; rm -rf "$data"; }
 trap cleanup EXIT
 
 # empty data checkouts with the directories the stack mounts (readable like the real ones)
-mkdir -p "$data/rkts1/data" "$data/mongol/xml" "$data/mongol/indices" "$data/mongol/img" "$data/mongol/gramm/img"
+mkdir -p "$data/rkts_data" "$data/mng_data/xml" "$data/mng_data/indices" "$data/mng_data/img" "$data/mng_data/gramm/img"
 chmod -R a+rX "$data"
 
 echo "== sync image"
-if docker run --rm --pull never --entrypoint sh "$ns/rkts-sync:$tag" -c \
+if docker run --rm --pull never --entrypoint sh "$repo:sync-$tag" -c \
     'git --version && sh -n /usr/local/bin/rkts-data-loop && sh -n /usr/local/bin/rkts-data-sync'; then
     echo "ok    git and sync scripts"
 else
