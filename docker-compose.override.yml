@@ -16,7 +16,9 @@ services:
             - ./src/pages:/www/pages:ro
             - ./src/tools:/www/tools:ro
             - ./src/configuration:/www/configuration:ro
+            - ./src/more:/www/more:ro
             - ./src/mng/EwtsConverter.js:/www/mng/EwtsConverter.js:ro
+            - ./src/mng/pick.html:/www/mng/pick.html:ro
             - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
             - ./docker/nginx/rkts:/etc/nginx/rkts:ro
 
