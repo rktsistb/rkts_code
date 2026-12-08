@@ -7,7 +7,7 @@
 
 # Read-only site: no login, no secrets. Only sync writes: it keeps the two data checkouts
 # (RKTS_DIR: rktsistb/rkts_data, MNG_DIR: rktsistb/mng_data) up to date; nginx and php mount
-# them read-only.
+# them read-only. The dictionaries' page scans (MNG_SCANS_DIR) are a plain folder, not in git.
 #
 # Images: one Docker Hub repo (IMAGE_REPO) for all three, tagged <service>-<commit SHA>.
 
@@ -28,7 +28,7 @@ x-hardening: &hardening
             order: start-first
 
 # Data mounts never create a missing host path (compose would otherwise silently mount an
-# empty root-owned directory for a wrong RKTS_DIR/MNG_DIR and serve a site without data).
+# empty root-owned directory for a wrong RKTS_DIR/MNG_DIR/MNG_SCANS_DIR and serve a site without data).
 # Swarm refuses a missing bind source anyway (docker stack deploy drops this option).
 x-no-create: &no-create
     create_host_path: false
@@ -61,9 +61,9 @@ services:
         cap_add: [CHOWN, SETUID, SETGID]
         volumes:
             - *data
-            # /mng/: page scans and grammar images (static)
+            # /mng/: page scans (plain folder) and grammar images (static)
             - <<: *mng
-              source: ${MNG_DIR:?MNG_DIR must be set}/img
+              source: ${MNG_SCANS_DIR:?MNG_SCANS_DIR must be set}
               target: /www/mng/img
             - <<: *mng
               source: ${MNG_DIR:?MNG_DIR must be set}/gramm/img

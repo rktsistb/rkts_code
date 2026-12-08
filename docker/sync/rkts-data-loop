@@ -3,7 +3,7 @@
 # mounts on first start, then fast-forwards them every RKTS_SYNC_INTERVAL seconds.
 #
 #   /srv/rkts_data  RKTS_REPO_URL (rktsistb/rkts_data)
-#   /srv/mng_data   MNG_REPO_URL (rktsistb/mng_data); files not in git, e.g. page scans, are kept
+#   /srv/mng_data   MNG_REPO_URL (rktsistb/mng_data); files not in git are kept
 #
 # /tmp/rkts-sync.ok is touched at start and after each fully successful cycle; the
 # healthcheck turns unhealthy when it is older than 3 h (sync keeps failing).
