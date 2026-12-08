@@ -47,7 +47,8 @@ FROM php:8.4-fpm-trixie AS php
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && \
     mkdir -p /www/data /www/mng/xml /www/mng/indices /www/mng/gramm/data && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
-    useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin rkts
+    groupadd --system --gid 10001 rkts-php && \
+    useradd --system --uid 10001 --gid rkts-php --no-create-home --shell /usr/sbin/nologin rkts-php
 
 COPY docker/php/rkts.ini "$PHP_INI_DIR/conf.d/zz-rkts.ini"
 COPY docker/php/zz-rkts-pool.conf /usr/local/etc/php-fpm.d/zz-rkts.conf
@@ -56,7 +57,7 @@ COPY docker/php/zz-rkts-pool.conf /usr/local/etc/php-fpm.d/zz-rkts.conf
 COPY --from=phpfiles /src/ /www/
 
 # fallback: never run as root, even if a deploy forgets `user:`
-USER rkts
+USER rkts-php
 EXPOSE 9000
 
 
@@ -68,7 +69,8 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /srv/rkts_data /srv/mng_data && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
-    useradd --system --uid 10002 --no-create-home --shell /usr/sbin/nologin rkts-data
+    groupadd --system --gid 10002 rkts-data && \
+    useradd --system --uid 10002 --gid rkts-data --no-create-home --shell /usr/sbin/nologin rkts-data
 
 COPY docker/sync/rkts-data-sync docker/sync/rkts-data-loop /usr/local/bin/
 
