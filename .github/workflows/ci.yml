@@ -2,7 +2,8 @@ name: rKTs-CI
 
 # Builds all three images on every push and pull request and runs tests/run.sh against them
 # (production compose file, empty data, tests/smoke.sh). Pushes exactly the tested images
-# (tag = git SHA) only from main, only if the tests passed, and only once the registry secrets exist.
+# (tag = git SHA) only from main (push or manual run), only if the tests passed, and only once
+# the registry secrets exist.
 #
 # Repository settings needed for pushing:
 #   secrets DOCKER_HUB_USERNAME, DOCKER_HUB_ACCESS_TOKEN
@@ -14,13 +15,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:           # "Run workflow" in the Actions tab
 
 permissions:
   contents: read
 
 env:
   IMAGE_REPO: ${{ vars.IMAGE_REPO || 'rktsistb/rkts-istb' }}
-  PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKER_HUB_USERNAME != '' }}
+  PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.DOCKER_HUB_USERNAME != '' }}
 
 jobs:
   build:
