@@ -1,6 +1,6 @@
 # Local development only (docker compose reads this automatically, docker stack deploy doesn't).
 #
-#   cp env/example_docker.env env/docker.env && ln -s env/docker.env .env   # then adjust
+#   cp env/example_docker.env .env          # then adjust
 #   docker compose up --build
 #
 # Builds the images locally and mounts the sources, so edits show up without a rebuild.

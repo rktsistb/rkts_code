@@ -1,6 +1,6 @@
 # rKTs production stack (Swarm). docker-compose.override.yml adds the local dev parts.
 #
-#   set -a; . env/docker.env; set +a       # docker stack deploy does not read .env files
+#   set -a; . ./stack.env; set +a          # docker stack deploy does not read .env files
 #   docker stack deploy -c docker-compose.yml rkts
 #
 # Only nginx publishes a port. php-fpm is reachable inside the stack network only.
@@ -18,6 +18,14 @@ x-hardening: &hardening
         replicas: 1            # stateless: can be scaled up if needed
         restart_policy:
             condition: any
+        # new task first (healthy before the old one stops), back to the old spec if it fails.
+        # start-first is safe for sync too: rkts-data-sync holds a flock in the data checkout.
+        update_config:
+            order: start-first
+            failure_action: rollback
+            monitor: 30s
+        rollback_config:
+            order: start-first
 
 # Data mounts never create a missing host path (compose would otherwise silently mount an
 # empty root-owned directory for a wrong RKTS_DIR/MNG_DIR and serve a site without data).
