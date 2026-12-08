@@ -36,8 +36,8 @@ Needs [Git](https://git-scm.com/) and Docker: on Windows and macOS
 About 10 GB of free disk space for the two data repositories.
 
 Clone the three repositories next to each other, and create an empty folder `mng_scans` for the page scans (without
-scans the dictionary works, it just shows no page images). `core.autocrlf=false` keeps the files exactly as they are in git
-(on Windows, git would otherwise change line endings).
+scans the dictionary works, it just shows no page images). `core.autocrlf=false` keeps the files exactly as they are
+in git (on Windows, git would otherwise change line endings).
 
 Linux / macOS:
 
@@ -63,13 +63,8 @@ cd rkts_code
 Copy-Item env\example_docker.env .env
 ```
 
-In `.env`, set the three data paths (relative to `rkts_code`, forward slashes also on Windows):
-
-```
-RKTS_DIR=../rkts_data
-MNG_DIR=../mng_data
-MNG_SCANS_DIR=../mng_scans
-```
+The copied `.env` already points to these three folders (`RKTS_DIR`, `MNG_DIR`, `MNG_SCANS_DIR`, relative to
+`rkts_code`). Change the paths only if yours are elsewhere (forward slashes also on Windows).
 
 Then, on both systems:
 

@@ -21,10 +21,14 @@ project=rkts-smoke-$$
 data=$(mktemp -d)
 rc=0
 
+# compose output without its warnings about the Swarm-only update_config/rollback_config
 compose() {
     TAG=$tag IMAGE_REPO=$repo NGINX_PORT=127.0.0.1:$port RKTS_DIR=$data/rkts_data MNG_DIR=$data/mng_data \
         MNG_SCANS_DIR=$data/mng_scans \
-        docker compose -p "$project" -f docker-compose.yml "$@"
+        docker compose -p "$project" -f docker-compose.yml "$@" 2>"$data/compose.err"
+    s=$?
+    grep -v 'only applies to rolling updates in Swarm mode' "$data/compose.err" >&2
+    return $s
 }
 # shellcheck disable=SC2329  # called by the trap
 # shellcheck disable=SC2086  # $built is a list of image names

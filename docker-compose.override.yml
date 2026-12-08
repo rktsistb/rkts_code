@@ -5,8 +5,15 @@
 #
 # Builds the images locally and mounts the sources, so edits show up without a rebuild.
 
+# update_config/rollback_config only apply to Swarm; dropped here so compose doesn't warn about them
+x-local: &local
+    deploy:
+        update_config: !reset null
+        rollback_config: !reset null
+
 services:
     nginx:
+        <<: *local
         build:
             context: .
             target: nginx
@@ -23,6 +30,7 @@ services:
             - ./docker/nginx/rkts:/etc/nginx/rkts:ro
 
     php:
+        <<: *local
         build:
             context: .
             target: php
@@ -37,6 +45,7 @@ services:
 
     # never syncs your working checkouts unless asked: docker compose --profile sync up
     sync:
+        <<: *local
         build:
             context: .
             target: sync
