@@ -79,8 +79,8 @@ services:
     php:
         <<: *hardening
         image: ${IMAGE_REPO:-rktsistb/rkts-istb}:php-${TAG:?TAG must be set}
-        # writes nothing on the host; the image's own user rkts-php
-        user: "10001:10001"    # rkts-php
+        # writes nothing on the host, so any uid that can read the data; default: the image's user rkts-php
+        user: ${RKTS_PHP_UID:-10001:10001}
         volumes:
             - *data
             # /mng/: dictionary entries, definition indices, grammar text (read by PHP only)
@@ -106,8 +106,8 @@ services:
     sync:
         <<: *hardening         # always one replica: two would write the same checkouts
         image: ${IMAGE_REPO:-rktsistb/rkts-istb}:sync-${TAG:?TAG must be set}
-        # owner of RKTS_DIR and MNG_DIR on the host: user and group rkts-data, as in the image
-        user: "10002:10002"    # rkts-data
+        # owner of RKTS_DIR and MNG_DIR on the host; default: the image's user rkts-data
+        user: ${RKTS_SYNC_UID:-10002:10002}
         environment:
             - RKTS_REPO_URL=${RKTS_REPO_URL:-https://github.com/rktsistb/rkts_data}
             - MNG_REPO_URL=${MNG_REPO_URL:-https://github.com/rktsistb/mng_data}
