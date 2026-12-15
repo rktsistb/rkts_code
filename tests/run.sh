@@ -24,7 +24,6 @@ rc=0
 # compose output without its warnings about the Swarm-only update_config/rollback_config
 compose() {
     TAG=$tag IMAGE_REPO=$repo NGINX_PORT=127.0.0.1:$port RKTS_DIR=$data/rkts_data MNG_DIR=$data/mng_data \
-        MNG_SCANS_DIR=$data/mng_scans \
         docker compose -p "$project" -f docker-compose.yml "$@" 2>"$data/compose.err"
     s=$?
     grep -v 'only applies to rolling updates in Swarm mode' "$data/compose.err" >&2
@@ -44,7 +43,7 @@ if [ -n "$built" ]; then
 fi
 
 # empty data checkouts with the directories the stack mounts (readable like the real ones)
-mkdir -p "$data/rkts_data" "$data/mng_data/xml" "$data/mng_data/indices" "$data/mng_data/gramm/img" "$data/mng_scans"
+mkdir -p "$data/rkts_data" "$data/mng_data/xml" "$data/mng_data/indices" "$data/mng_data/img" "$data/mng_data/gramm/img"
 chmod -R a+rX "$data"
 
 echo "== sync image"

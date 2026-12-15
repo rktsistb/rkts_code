@@ -142,7 +142,7 @@ if (strcmp($dic, "Chinese") == 0) {
 
 if (strcmp($dic, "Bawden") == 0) {
     $link = str_pad($p, 4, '0', STR_PAD_LEFT);
-    osd_viewer('img/Bawden/' . $link . '.tif', $sdPath);
+    osd_viewer('img/Bawden/' . $link . '.jpg', $sdPath);
 }
 
 if (strcmp($dic, "Mostaert") == 0) {

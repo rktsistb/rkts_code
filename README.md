@@ -10,13 +10,11 @@ The code lives here, the data in two separate repositories:
 |---|---|
 | [rktsistb/rkts_code](https://github.com/rktsistb/rkts_code) (this one) | pages, scripts, PHP, container setup |
 | [rktsistb/rkts_data](https://github.com/rktsistb/rkts_data) | rKTs data: catalogs, collections, etexts, notes, … (~7 GB on disk) |
-| [rktsistb/mng_data](https://github.com/rktsistb/mng_data) | dictionary data: entries, indices, grammar (~1 GB on disk) |
-
-The page scans of the dictionaries (about 4 GB) are not in a repository: on the server they are a plain folder.
+| [rktsistb/mng_data](https://github.com/rktsistb/mng_data) | dictionary data: entries, indices, grammar, page scans (~10 GB on disk) |
 
 ```
 browser → nginx (pages, data files, scans) → php-fpm (the PHP pages)
-                    └── data: read-only checkouts of rkts_data and mng_data, the scans folder
+                    └── data: read-only checkouts of rkts_data and mng_data
 ```
 
 ## What is where
@@ -33,10 +31,9 @@ browser → nginx (pages, data files, scans) → php-fpm (the PHP pages)
 
 Needs [Git](https://git-scm.com/) and Docker: on Windows and macOS
 [Docker Desktop](https://www.docker.com/products/docker-desktop/), on Linux Docker Engine with the compose plugin.
-About 10 GB of free disk space for the two data repositories.
+About 20 GB of free disk space for the two data repositories.
 
-Clone the three repositories next to each other, and create an empty folder `mng_scans` for the page scans (without
-scans the dictionary works, it just shows no page images). `core.autocrlf=false` keeps the files exactly as they are
+Clone the three repositories next to each other. `core.autocrlf=false` keeps the files exactly as they are
 in git (on Windows, git would otherwise change line endings).
 
 Linux / macOS:
@@ -46,7 +43,6 @@ mkdir rkts && cd rkts
 git clone -c core.autocrlf=false https://github.com/rktsistb/rkts_code.git
 git clone -c core.autocrlf=false https://github.com/rktsistb/rkts_data.git
 git clone -c core.autocrlf=false https://github.com/rktsistb/mng_data.git
-mkdir mng_scans
 cd rkts_code
 cp env/example_docker.env .env
 ```
@@ -58,13 +54,12 @@ mkdir rkts; cd rkts
 git clone -c core.autocrlf=false https://github.com/rktsistb/rkts_code.git
 git clone -c core.autocrlf=false https://github.com/rktsistb/rkts_data.git
 git clone -c core.autocrlf=false https://github.com/rktsistb/mng_data.git
-mkdir mng_scans
 cd rkts_code
 Copy-Item env\example_docker.env .env
 ```
 
-The copied `.env` already points to these three folders (`RKTS_DIR`, `MNG_DIR`, `MNG_SCANS_DIR`, relative to
-`rkts_code`). Change the paths only if yours are elsewhere (forward slashes also on Windows).
+The copied `.env` already points to the two data folders (`RKTS_DIR`, `MNG_DIR`, relative to `rkts_code`). Change
+the paths only if yours are elsewhere (forward slashes also on Windows).
 
 Then, on both systems:
 
@@ -111,8 +106,8 @@ docker run --rm -v "${PWD}\vendor:/v" -w /v node:26-trixie-slim npm install --pa
 ### Updating the data
 
 The data checkouts are ordinary git repositories: `git pull` in `rkts_data` or `mng_data` and reload the page.
-Changes to the data are made and committed there, not here. Scans are plain files: put them into `mng_scans`, one
-folder per dictionary (`Bawden/`, `Lessing/`, …).
+Changes to the data are made and committed there, not here, page scans included (`mng_data/img/`, one folder per
+dictionary).
 
 ## Tests
 
@@ -153,7 +148,7 @@ CI runs the same test on every push. On `main` it then pushes the tested images 
 
 `docker-compose.yml` is a Docker Swarm stack file; its variables are described in `env/example_docker.env`. `sync`
 clones `rkts_data` and `mng_data` into two empty directories owned by `RKTS_SYNC_UID` (default 10002:10002) and
-keeps them up to date. The scans folder only has to be readable.
+keeps them up to date.
 
 ```sh
 set -a; . ./stack.env; set +a          # docker stack deploy does not read .env files
