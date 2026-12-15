@@ -44,11 +44,14 @@ RUN find /src -type f ! -name '*.php' -delete && find /src -type d -empty -delet
 # ── php: php-fpm for analytics_collections.php and /mng/ (reads data, writes nothing) ─
 FROM php:8.4-fpm-trixie AS php
 
+# /www/mng/cache: definition search index (named volume, takes its permissions from here),
+# writable for any RKTS_PHP_UID like /tmp
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && \
     mkdir -p /www/data /www/mng/xml /www/mng/indices /www/mng/gramm/data && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + && \
     groupadd --system --gid 10001 rkts-php && \
-    useradd --system --uid 10001 --gid rkts-php --no-create-home --shell /usr/sbin/nologin rkts-php
+    useradd --system --uid 10001 --gid rkts-php --no-create-home --shell /usr/sbin/nologin rkts-php && \
+    mkdir -p /www/mng/cache && chmod 1777 /www/mng/cache
 
 COPY docker/php/rkts.ini "$PHP_INI_DIR/conf.d/zz-rkts.ini"
 COPY docker/php/zz-rkts-pool.conf /usr/local/etc/php-fpm.d/zz-rkts.conf

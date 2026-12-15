@@ -93,7 +93,16 @@ services:
             - <<: *mng
               source: ${MNG_DIR:?MNG_DIR must be set}/gramm
               target: /www/mng/gramm/data
-            - *tmp
+            # SQLite index for /mng/indices.php (~130 MB), built and rebuilt by php itself
+            # (mng_defsearch.php); derived from the JSON indices, safe to delete
+            - type: volume
+              source: mng_defsearch
+              target: /www/mng/cache
+            # larger than the others: holds the /mng/ XML caches (~45 MB, mng_cache.php) and the
+            # grammar index (~4 MB, gramm.php)
+            - <<: *tmp
+              tmpfs:
+                  size: 134217728   # 128 MiB
         expose:
             - 9000
         healthcheck:
@@ -129,3 +138,6 @@ services:
             timeout: 10s
             start_period: 1m
             retries: 1
+
+volumes:
+    mng_defsearch:
