@@ -16,6 +16,7 @@
  */
 
 require_once __DIR__ . '/mng_cache.php';   // rkts_code: parsed XML cached in OPcache
+require_once __DIR__ . '/mng_acindex.php'; // rkts_code: autocomplete index built on the server
 
 // ── Configuration ────────────────────────────────────────────────
 $XML_DIR      = __DIR__ . '/xml';
@@ -840,7 +841,7 @@ function h(?string $s): string {
 // Autocomplete endpoint: ?ac=1&q=…[&fuzzy=1] → JSON, before any HTML
 // (answered without touching root.xml)
 if (isset($_GET['ac'])) {
-    $data = autocomplete((string)($_GET['q'] ?? ''), AcIndex::open($XML_DIR, $ROOT_XML),
+    $data = autocomplete((string)($_GET['q'] ?? ''), AcIndex::open(mng_acindex_dir($XML_DIR, $ROOT_XML), $ROOT_XML),   // rkts_code: built index
                          isset($_GET['fuzzy']) && $_GET['fuzzy'] === '1');
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: private, max-age=300');
