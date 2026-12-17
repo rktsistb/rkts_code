@@ -1,0 +1,9 @@
+User-agent: *
+# expensive searches and page scans; dictionary entries (/mng/index.php?q=…) stay crawlable
+Disallow: /mng/indices.php
+Disallow: /mng/img.php
+Disallow: /mng/*ac=
+Disallow: /mng/*contains=
+Disallow: /mng/*fuzzy=
+Disallow: /pages/analytics_collections.php
+Crawl-delay: 5

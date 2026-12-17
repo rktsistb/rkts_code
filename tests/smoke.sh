@@ -128,6 +128,21 @@ done
 if has '^X-Powered-By:'; then fail "X-Powered-By sent"; else ok "no X-Powered-By"; fi
 if has '^Server:.*[0-9]'; then fail "Server header has a version"; else ok "no server version"; fi
 
+echo "== crawler load (robots.txt, overall PHP cap of 6)"
+status 200 /robots.txt
+# 40 parallel PHP requests: the cap must answer some at once with 503 + Retry-After, the rest 200
+# (or PHP's own 500 without data); never 502/504 (php-fpm overrun)
+if [ "${SMOKE_EMPTY_DATA:-0}" = 1 ]; then
+    ok "40 parallel PHP requests: skipped (empty data: PHP answers too fast to reach the cap)"
+else
+    seq 40 | xargs -P 40 -I{} curl -s -o /dev/null --max-time 60 -w '%{http_code} %header{retry-after}\n' \
+        "$base/mng/index.php?q=a&n={}" > "$tmp/burst"
+    busy=$(grep -c '^503 30$' "$tmp/burst")
+    other=$(grep -vcE '^(200|500) $|^503 30$' "$tmp/burst")
+    if [ "$busy" -gt 0 ] && [ "$other" -eq 0 ]; then ok "40 parallel PHP requests: $busy x 503 + Retry-After"
+    else fail "40 parallel PHP requests: $busy x 503 + Retry-After, $other unexpected: $(sort "$tmp/burst" | uniq -c | tr '\n' ' ')"; fi
+fi
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; fi
 exit "$fails"
