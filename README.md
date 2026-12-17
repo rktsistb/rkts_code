@@ -21,7 +21,7 @@ browser → nginx (pages, data files, scans) → php-fpm (the PHP pages)
 
 | Path | Content |
 |---|---|
-| `src/` | the site: `index.html`, `pages/`, `tools/`, `more/`, the dictionary in `mng/` |
+| `src/` | the site: `pages/` (start page `pages/index.html`), `tools/`, `more/`, the dictionary in `mng/` |
 | `vendor/` | list of third-party libraries (Bootstrap, Leaflet, fonts, …), served from `/vendor/` |
 | `docker/` | configuration of nginx, PHP and the data sync |
 | `docker-compose.yml` | the stack; `docker-compose.override.yml` adds the parts for local development |
@@ -73,7 +73,7 @@ The site runs at http://127.0.0.1:8092/, the dictionary at http://127.0.0.1:8092
 ### Working on the code
 
 The local setup mounts the site's files into the containers (`docker-compose.override.yml`): changes to
-`index.html`, `pages/`, `tools/`, `more/`, the dictionary's pages and the nginx configuration show up on the next
+`pages/`, `tools/`, `more/`, the dictionary's pages and the nginx configuration show up on the next
 reload, without a rebuild. If a change doesn't show up, run `docker compose restart` (some editors replace a file
 when saving, which a container doesn't notice for single mounted files). Rebuild (`docker compose up --build`)
 after changing anything in `vendor/`, `docker/php/` or the `Dockerfile`, or after adding a new file outside those

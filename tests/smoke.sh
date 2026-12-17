@@ -75,7 +75,7 @@ fi
 ok "/healthz -> 200"
 
 echo "== pages (static and every PHP entry point)"
-page /
+page /pages/index.html
 page /mng/
 page '/mng/index.php?q=a'
 page '/mng/index.php?q=a&contains=1&fuzzy=1'
@@ -91,6 +91,11 @@ moved() {
     loc=$(sed -n 's/^[Ll]ocation: *//p' "$tmp/head" | tr -d '\r')
     if [ "$code" = 301 ] && [ "$loc" = "$2" ]; then ok "$1 -> $2"; else fail "$1: HTTP $code, Location '$loc', expected 301 $2"; fi
 }
+moved / /pages/index.html
+moved /index.html /pages/index.html
+moved /index.php /pages/index.html
+moved /rkts1 /pages/index.html
+moved /rkts1/ /pages/index.html
 moved /rkts1/pages/detail.html?id=K123 /pages/detail.html?id=K123
 moved '/cat.php?id=123&typ=2' /pages/detail.html?id=T123
 moved '/cat.php?id=123&typ=4' /pages/detail.html?id=

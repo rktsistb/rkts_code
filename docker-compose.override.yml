@@ -19,7 +19,6 @@ services:
             target: nginx
         security_opt: [no-new-privileges:true]
         volumes:
-            - ./src/index.html:/www/index.html:ro
             - ./src/pages:/www/pages:ro
             - ./src/tools:/www/tools:ro
             - ./src/configuration:/www/configuration:ro
