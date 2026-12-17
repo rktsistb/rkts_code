@@ -84,6 +84,18 @@ page '/mng/indices.php?dq=water'
 page /mng/gramm/gramm.php
 page /pages/analytics_collections.php
 
+echo "== legacy URLs of rkts.org (301, relative Location)"
+# moved <path> <location>
+moved() {
+    code=$(fetch "$1")
+    loc=$(sed -n 's/^[Ll]ocation: *//p' "$tmp/head" | tr -d '\r')
+    if [ "$code" = 301 ] && [ "$loc" = "$2" ]; then ok "$1 -> $2"; else fail "$1: HTTP $code, Location '$loc', expected 301 $2"; fi
+}
+moved /rkts1/pages/detail.html?id=K123 /pages/detail.html?id=K123
+moved '/cat.php?id=123&typ=2' /pages/detail.html?id=T123
+moved '/cat.php?id=123&typ=4' /pages/detail.html?id=
+moved '/images.php?id=K%7CD%7CMW22084%7CI0951%7C%7C1b' '/pages/images.html?title=MW22084&coll=D&vol=0951&page=1b&sec='
+
 echo "== self-hosted assets (every ../vendor/ file the pages reference)"
 # files only: directory references (OpenSeadragon's base path and image prefix) have no extension
 refs=$(grep -rhoE '\.\./vendor/[^"'"'"' )?#]+' src | sed 's|^\.\./|/|' | grep -E '/[^/]+\.[A-Za-z0-9]+$' | sort -u)
