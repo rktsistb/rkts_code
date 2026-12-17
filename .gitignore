@@ -9,3 +9,6 @@ vendor/dist/
 
 *~
 *.log
+
+# local material, not for the repo
+not_in_repo/
