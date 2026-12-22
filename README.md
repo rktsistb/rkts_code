@@ -144,6 +144,10 @@ tests/run.sh
 CI runs the same test on every push. On `main` it then pushes the tested images to Docker Hub as
 `rktsistb/rkts-istb:{nginx,php,sync}-<commit>`.
 
+Base images and actions are pinned; Dependabot opens weekly pull requests for new versions (merge when green). A weekly
+scan (`rKTs-scan`) fails when the images have fixable HIGH/CRITICAL vulnerabilities; what to do then is in
+`.github/workflows/scan.yml`.
+
 ## Running it on a server
 
 `docker-compose.yml` is a Docker Swarm stack file; its variables are described in `env/example_docker.env`. `sync`

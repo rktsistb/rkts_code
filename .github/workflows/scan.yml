@@ -1,0 +1,42 @@
+name: rKTs-scan
+
+# Weekly: are there fixes for HIGH/CRITICAL vulnerabilities in the images of the latest main commit?
+# A failed run is the report. Then: merge Dependabot's base image PR if there is one, otherwise rebuild
+# with an empty commit on main (every CI build is fresh and runs apt-get upgrade).
+on:
+  schedule:
+    - cron: "37 3 * * 1"         # Monday 03:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPO: ${{ vars.IMAGE_REPO || 'rktsistb/rkts-istb' }}
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [nginx, php, sync]
+    steps:
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+
+      # Trivy from its image pinned by digest, not trivy-action. It scans a saved tar: no registry
+      # login and no Docker socket inside the scanner.
+      - name: Scan
+        env:
+          IMAGE: ${{ env.IMAGE_REPO }}:${{ matrix.image }}-${{ github.sha }}
+        run: |
+          docker pull -q "$IMAGE"
+          docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE"
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/scan/image.tar:ro" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/image.tar --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+            --exit-code 1 --no-progress

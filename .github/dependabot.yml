@@ -1,0 +1,30 @@
+# Update PRs run the tests (ci.yml on pull_request) but push nothing. No auto-merge: every merge into
+# main is built, pushed and may be deployed automatically.
+version: 2
+updates:
+  # FROM lines of the Dockerfile (tag@digest: also new digests of the same tag), one PR for all
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      base-images: {patterns: ["*"]}
+    ignore:
+      # 8.4 -> 8.5 counts as "minor"; new PHP and Node versions by hand
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  # action SHAs and their version comments, updated together
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+
+  # browser assets: security updates only (limit 0 = no version updates). The smoke tests don't see
+  # how pages look, so other updates are made by hand and checked in the browser.
+  - package-ecosystem: npm
+    directory: /vendor
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 0
