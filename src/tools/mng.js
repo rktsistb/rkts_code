@@ -97,6 +97,8 @@ export function unicodemng(input) {
   s = s.replaceAll('ñ',  '\u185B');  // ᡛ  MONGOLIAN LETTER TODO NYA      (= ny / n' / Y)
   s = s.replaceAll('ê',  '\u1827');  // ᠧ  MONGOLIAN LETTER EE            (= E)
   s = s.replaceAll("ṣ",  '\u1894');  // ᢔ  MONGOLIAN LETTER MANCHU SHA (alt)
+  s = s.replaceAll("ś",  '\u188D');  // ᢔ  MONGOLIAN LETTER MANCHU SHA (alt)
+  s = s.replaceAll('ç"',  '\u183C');  // ᠼ  MONGOLIAN LETTER CHA (= ts)
 
   // Long vowels: vowel + " → doubled vowel glyph
   s = s.replaceAll('a"',  '\u1820\u1820');  // ᠠᠠ  long A
@@ -190,7 +192,7 @@ export function unicodemng(input) {
   s = s.replaceAll('d', '\u1833');  // ᠳ  DA
   s = s.replaceAll('c', '\u1834');  // ᠴ  CHA
   s = s.replaceAll('č', '\u1834');  // ᠴ  CHA
-  s = s.replaceAll('j', '\u1835');  // ᠵ  JA
+  s = s.replaceAll('j', '\u183C');  // ᠵ  JA
   s = s.replaceAll('ǰ', '\u1835');  // ᠵ  JA
   s = s.replaceAll('y', '\u1836');  // ᠶ  YA
   s = s.replaceAll('r', '\u1837');  // ᠷ  RA
@@ -210,7 +212,7 @@ export function unicodemng(input) {
   s = s.replaceAll('P', '\u1892');  // ᢒ  
   s = s.replaceAll('N', '\u188F');  // ᢏ  = n"
   s = s.replaceAll('T', '\u1890');  // ᢐ  = d"
-  s = s.replaceAll('J', '\u183C');  // ᠼ  = ts / c"
+  s = s.replaceAll('J', '\u1852');  // ᠼ  = ts / c"
   s = s.replaceAll('C', '\u185C');  // ᡜ  = z
   s = s.replaceAll('Y', '\u185B');  // ᡛ  = ny / n'
   s = s.replaceAll('M', '\uE000');  // sentinel: ᢀ prefix — moved to word-start in post-processing
