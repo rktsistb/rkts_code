@@ -46,7 +46,7 @@ RUN find /src -type f ! -name '*.php' -delete && find /src -type d -empty -delet
 
 
 # ── php: php-fpm for analytics_collections.php and /mng/ (reads data, writes nothing) ─
-FROM php:8.4-fpm-trixie@sha256:cac1a98c3857bd820ae1d73d09a12e959dfa33fb4c6c1333cf8b2229a52ee25f AS php
+FROM php:8.4-fpm-trixie@sha256:5361cdab417e1b2b01e23634a5e093b12ad3a8c1fbcac4ee9e0e954fad2ba5d7 AS php
 
 # /www/mng/cache: definition search index (named volume, takes its permissions from here),
 # writable for any RKTS_PHP_UID like /tmp
