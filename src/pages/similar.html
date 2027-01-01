@@ -585,8 +585,8 @@
             <div id="sim-ngram-bar"></div>
             <div id="sim-controls">
                 <div id="sim-mode-toggle">
-                    <button class="sim-mode-btn active" data-mode="bag" title="Bag-of-keywords: keywords may appear anywhere in the window">Bag of words</button>
-                    <button class="sim-mode-btn" data-mode="phrase" title="Phrase: keywords must appear in order (gaps allowed)">Phrase order</button>
+                    <button class="sim-mode-btn active" data-mode="phrase" title="Phrase: keywords must appear in order (gaps allowed)">Phrase order</button>
+                    <button class="sim-mode-btn" data-mode="bag" title="Bag-of-keywords: keywords may appear anywhere in the window">Bag of words</button>
                 </div>
                 <button id="sim-reload-btn" disabled title="Re-run search with current keywords and mode">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="currentColor" viewBox="0 0 16 16">
@@ -1120,7 +1120,7 @@
         let natlangSet       = null;
         let natlangLoading   = null;
         let ngramsLoading    = null;    // promise → { 2: Set, 3: Set, 4: Set }
-        let searchMode       = 'bag';   // 'bag' | 'phrase'
+        let searchMode       = 'phrase';  // 'bag' | 'phrase'
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
         let disabledUnigrams = new Set(); // unigrams toggled off by user
@@ -1873,8 +1873,8 @@
                 <h6>5 · Choose a search mode</h6>
                 <p>Two modes are available:</p>
                 <ul>
-                    <li><strong>Bag of words</strong> — the keywords may appear <em>anywhere</em> in the 4-line window, in any order. Best for finding parallel passages where the same ideas are expressed with different word order or paraphrase. This is the default.</li>
-                    <li><strong>Phrase order</strong> — the keywords must appear in the <em>same left-to-right order</em> as in your selection (gaps are allowed). Stricter, and better for finding near-verbatim quotations or formulaic passages.</li>
+                    <li><strong>Phrase order</strong> — the keywords must appear in the <em>same left-to-right order</em> as in your selection (gaps are allowed). Stricter, and better for finding near-verbatim quotations or formulaic passages. This is the default.</li>
+                    <li><strong>Bag of words</strong> — the keywords may appear <em>anywhere</em> in the 4-line window, in any order. Best for finding parallel passages where the same ideas are expressed with different word order or paraphrase.</li>
                 </ul>
                 <p>After switching mode, click <strong>Reload</strong> to apply it to the current selection.</p>
 

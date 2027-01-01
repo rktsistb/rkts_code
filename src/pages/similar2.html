@@ -481,8 +481,8 @@
                 <div id="sim-ngram-bar"></div>
                 <div id="sim-controls">
                     <div id="sim-mode-toggle">
-                        <button class="sim-mode-btn active" data-mode="bag">Bag of words</button>
-                        <button class="sim-mode-btn" data-mode="phrase">Phrase order</button>
+                        <button class="sim-mode-btn active" data-mode="phrase">Phrase order</button>
+                        <button class="sim-mode-btn" data-mode="bag">Bag of words</button>
                     </div>
                     <button id="sim-reload-btn" disabled title="Re-run search">
                         <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="currentColor" viewBox="0 0 16 16">
@@ -544,7 +544,7 @@
                 </ul>
                 <p>Your n-grams are saved in this browser only and are used again whenever they occur in a selection. <strong>Copy all</strong> copies them to the clipboard, one per line.</p>
                 <h6>4 · Search mode</h6>
-                <p><strong>Bag of words</strong> — keywords may appear anywhere in the 4-line window (default). <strong>Phrase order</strong> — keywords must appear left-to-right.</p>
+                <p><strong>Phrase order</strong> — keywords must appear left-to-right (default). <strong>Bag of words</strong> — keywords may appear anywhere in the 4-line window.</p>
                 <h6>5 · Score</h6>
                 <p>The score <strong>6/8</strong> means 6 of your 8 keywords were found in that passage. Results are sorted by keyword coverage, with extra weight for matching n-grams.</p>
             </div>
@@ -563,7 +563,7 @@
         const params   = new URLSearchParams(window.location.search);
         const collParam = (params.get('coll') || '1D').trim();   // e.g. '1D', '2D', '3Gpb'
         const query    = (params.get('query') || '').trim();
-        const mode     = (params.get('mode')  || 'bag').trim();
+        const mode     = (params.get('mode')  || 'phrase').trim();
 
         if (!query) {
             document.getElementById('sim-status').textContent = 'No query provided.';
@@ -590,9 +590,9 @@
         document.title = 'rKTs – Similar Passages – ' + (CANON_LABELS[collParam] || collParam);
 
         // Set mode toggle
-        if (mode === 'phrase') {
+        if (mode === 'bag') {
             document.querySelectorAll('.sim-mode-btn').forEach(b => {
-                b.classList.toggle('active', b.dataset.mode === 'phrase');
+                b.classList.toggle('active', b.dataset.mode === 'bag');
             });
         }
 
@@ -706,7 +706,7 @@
         let natlangSet       = null;
         let natlangLoading   = null;
         let ngramsLoading    = null;    // promise → { 2: Set, 3: Set, 4: Set }
-        let searchMode       = 'bag';   // 'bag' | 'phrase'
+        let searchMode       = 'phrase';  // 'bag' | 'phrase'
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
         let disabledUnigrams = new Set(); // unigrams toggled off by user
@@ -1439,9 +1439,9 @@
             if (window.simEtextFolder && window._s2InitQuery) {
                 clearInterval(timer);
                 // Set mode first
-                const mode = window._s2InitMode || 'bag';
+                const mode = window._s2InitMode || 'phrase';
                 // (click the button so that the search itself uses the mode, not just the display)
-                document.querySelector('.sim-mode-btn[data-mode="' + (mode === 'phrase' ? 'phrase' : 'bag') + '"]').click();
+                document.querySelector('.sim-mode-btn[data-mode="' + (mode === 'bag' ? 'bag' : 'phrase') + '"]').click();
                 // Trigger the search by simulating what the FAB click does
                 window._simS2Fire && window._simS2Fire(window._s2InitQuery);
             }
