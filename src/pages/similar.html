@@ -1090,12 +1090,14 @@
         const TOP_N         = 25;
         const WIN_LINES     = 4;
         const NATLANG_URL   = '../data/general/natlang.xml';
+        const NGRAMS_URL    = '../data/general/similar.txt'; // curated 2-/3-/4-gram list
         const KW_THRESHOLD  = 0.50;
 
         /* ── State ──────────────────────────────────────────────────── */
         let lastSelection    = '';
         let natlangSet       = null;
         let natlangLoading   = null;
+        let ngramsLoading    = null;    // promise → { 2: Set, 3: Set, 4: Set }
         let searchMode       = 'bag';   // 'bag' | 'phrase'
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
@@ -1174,33 +1176,51 @@
             return natlangLoading;
         }
 
-        /* ── Extract unigram + bigram keywords ──────────────────────── */
+        /* ── Load curated n-gram list ───────────────────────────────── */
+        // similar.txt: one n-gram per line, syllables separated by spaces.
+        // Each line is sorted by its syllable count; the "4-grams" etc. headings
+        // and blank lines have fewer than 2 syllables and are therefore skipped.
+        function parseNgramList(txt) {
+            const lists = { 2: new Set(), 3: new Set(), 4: new Set() };
+            txt.split(/\r?\n/).forEach(line => {
+                const toks = tokenize(line);
+                if (lists[toks.length]) lists[toks.length].add(toks.join(' '));
+                else if (toks.length > 4) console.warn('similar.txt: more than 4 syllables, ignored:', line);
+            });
+            return lists;
+        }
+        function loadNgrams() {
+            if (!ngramsLoading) {
+                ngramsLoading = fetch(NGRAMS_URL)
+                    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+                    .catch(err => {
+                        console.warn('Could not load ' + NGRAMS_URL + ' – searching with single keywords only.', err);
+                        return '';
+                    })
+                    .then(parseNgramList);
+            }
+            return ngramsLoading;
+        }
+
+        /* ── Extract keywords + listed n-grams ──────────────────────── */
         // Unigrams: non-particle syllables.
-        // Bigrams:  adjacent pairs where BOTH syllables are non-particles.
-        //           (particle-content or content-particle pairs are skipped)
-        function extractKeywords(tokens, particles) {
-            const unigrams  = tokens.filter(t => !particles.has(t) && !disabledUnigrams.has(t));
-            const bigrams   = [];
-            const trigrams  = [];
-            const quadgrams = [];
+        // N-grams:  only sequences listed in similar.txt. They may contain
+        //           particles (e.g. "kun tu"), but are skipped if the user has
+        //           switched off one of their syllables.
+        function extractKeywords(tokens, particles, ngramLists) {
+            const unigrams = tokens.filter(t => !particles.has(t) && !disabledUnigrams.has(t));
 
-            // Helper: all n tokens in range [i, i+n) are content words and not disabled
-            function allContent(i, n) {
-                for (let j = i; j < i + n; j++) {
-                    if (particles.has(tokens[j]) || disabledUnigrams.has(tokens[j])) return false;
+            function listed(n) {
+                const out = [];
+                for (let i = 0; i <= tokens.length - n; i++) {
+                    const gram = tokens.slice(i, i + n);
+                    if (gram.some(t => disabledUnigrams.has(t))) continue;
+                    const key = gram.join(' ');
+                    if (ngramLists[n].has(key)) out.push(key);
                 }
-                return true;
+                return out;
             }
-
-            for (let i = 0; i < tokens.length - 1; i++) {
-                if (allContent(i, 2))
-                    bigrams.push(tokens.slice(i, i+2).join(' '));
-                if (i < tokens.length - 2 && allContent(i, 3))
-                    trigrams.push(tokens.slice(i, i+3).join(' '));
-                if (i < tokens.length - 3 && allContent(i, 4))
-                    quadgrams.push(tokens.slice(i, i+4).join(' '));
-            }
-            return { unigrams, bigrams, trigrams, quadgrams };
+            return { unigrams, bigrams: listed(2), trigrams: listed(3), quadgrams: listed(4) };
         }
 
         /* ── Render keyword preview in the query box ────────────────── */
@@ -1608,9 +1628,9 @@
             fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11"/></svg> Searching…';
 
             try {
-                const particles = await loadNatlang();
+                const [particles, ngramLists] = await Promise.all([loadNatlang(), loadNgrams()]);
                 const qTokens   = tokenize(queryText);
-                const { unigrams, bigrams, trigrams, quadgrams } = extractKeywords(qTokens, particles);
+                const { unigrams, bigrams, trigrams, quadgrams } = extractKeywords(qTokens, particles, ngramLists);
 
                 if (!unigrams.length) {
                     results.innerHTML = '<div id="sim-status">Selection contains only grammatical particles — please select a passage with content words.</div>';
@@ -1730,7 +1750,7 @@
                 <p>Highlight any stretch of text in the etext viewer. A <em>Find similar passages</em> button appears at the bottom-right of the screen. Click it to start the search.</p>
 
                 <h6>2 · Keywords are extracted</h6>
-                <p>The selection is split into Tibetan syllables. Grammatical particles (case markers, connectives such as <em>ba, dang, kyi, las, pa'i…</em>) are filtered out using the rKTs particle list. The remaining syllables become your <strong>keywords</strong>, shown as <span class="sim-kw-example">yellow</span> tags. Adjacent content-word pairs (bigrams, e.g. <span class="sim-kw-example" style="background:#c8e6ff;color:#0a3a6e;">sangs rgyas</span>) are also extracted as extra evidence and shown in blue.</p>
+                <p>The selection is split into Tibetan syllables. Grammatical particles (case markers, connectives such as <em>ba, dang, kyi, las, pa'i…</em>) are filtered out using the rKTs particle list. The remaining syllables become your <strong>keywords</strong>, shown as <span class="sim-kw-example">yellow</span> tags.</p>
 
                 <h6>3 · Refine keywords before searching</h6>
                 <p>After the keyword preview appears, you can <strong>click any yellow keyword tag to deselect it</strong> — it will be struck through and excluded from the search. Click it again to re-enable it. This is useful when a syllable is too common or ambiguous to be a reliable search term. Once you have adjusted the keywords, click <strong>Reload</strong> to re-run the search.</p>
