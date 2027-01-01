@@ -289,6 +289,27 @@
         .sim-kw-tag.unigram.disabled { background: #f0f0f0; color: #aaa; text-decoration: line-through; font-weight: 400; }
         .sim-kw-tag.dropped  { background: #f0f0f0; color: #aaa; text-decoration: line-through; }
 
+        /* ── User-defined n-grams ── */
+        #sim-kw-preview.joining .sim-kw-tag { cursor: pointer; user-select: none; }
+        #sim-kw-preview.joining .sim-kw-tag:hover { box-shadow: 0 0 0 1px #1d447a; }
+        #sim-kw-preview .sim-kw-tag.picked { background: #1d447a; color: #fff; text-decoration: none; font-weight: 600; }
+        #sim-ngram-bar {
+            display: none; flex-wrap: wrap; align-items: center; gap: .3em; margin-top: .45rem;
+        }
+        .sim-ng-btn {
+            font-size: .72rem; padding: 2px 9px; border-radius: 3px; cursor: pointer;
+            border: 1px solid #c8d6e5; background: #f5f9ff; color: #2c6fad;
+        }
+        .sim-ng-btn:hover { background: #ddeaf7; }
+        .sim-ng-btn.active { background: #1d447a; color: #fff; border-color: #1d447a; }
+        .sim-ng-hint { font-size: .7rem; color: #6c757d; }
+        .sim-ng-chip {
+            display: inline-flex; align-items: center; gap: .3em; white-space: nowrap;
+            font-size: .72rem; font-weight: 600; border-radius: 3px; padding: 1px 3px 1px 7px;
+            background: #c8e6ff; color: #0a3a6e;
+        }
+        .sim-ng-chip button { background: none; border: none; color: inherit; cursor: pointer; padding: 0 .25em; line-height: 1; font-size: .9rem; }
+
         /* ── Mode toggle + reload ── */
         #sim-controls {
             display: flex; align-items: center; gap: .4em; margin-top: .55rem; flex-wrap: wrap;
@@ -561,6 +582,7 @@
             <div style="font-weight:600;margin-bottom:.2rem;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:#6c757d;">Query</div>
             <div id="sim-query-text"></div>
             <div id="sim-kw-preview"></div>
+            <div id="sim-ngram-bar"></div>
             <div id="sim-controls">
                 <div id="sim-mode-toggle">
                     <button class="sim-mode-btn active" data-mode="bag" title="Bag-of-keywords: keywords may appear anywhere in the window">Bag of words</button>
@@ -1102,6 +1124,9 @@
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
         let disabledUnigrams = new Set(); // unigrams toggled off by user
+        let joinMode         = false;   // true while the user is joining syllables
+        let joinSel          = null;    // selected token range [from, to] in lastTokens
+        const userNgrams     = loadUserNgrams(); // n-grams defined by clicking
 
         /* ── Elements ───────────────────────────────────────────────── */
         const fab      = document.getElementById('sim-fab');
@@ -1207,6 +1232,7 @@
         // N-grams:  only sequences listed in similar.txt. They may contain
         //           particles (e.g. "kun tu"), but are skipped if the user has
         //           switched off one of their syllables.
+        //           N-grams joined by the user always count.
         function extractKeywords(tokens, particles, ngramLists) {
             const unigrams = tokens.filter(t => !particles.has(t) && !disabledUnigrams.has(t));
 
@@ -1214,14 +1240,78 @@
                 const out = [];
                 for (let i = 0; i <= tokens.length - n; i++) {
                     const gram = tokens.slice(i, i + n);
-                    if (gram.some(t => disabledUnigrams.has(t))) continue;
-                    const key = gram.join(' ');
-                    if (ngramLists[n].has(key)) out.push(key);
+                    const key  = gram.join(' ');
+                    const off  = gram.some(t => disabledUnigrams.has(t));
+                    if (userNgrams.has(key) || (!off && ngramLists[n].has(key))) out.push(key);
                 }
                 return out;
             }
             return { unigrams, bigrams: listed(2), trigrams: listed(3), quadgrams: listed(4) };
         }
+
+        /* ── User-defined n-grams (kept in this browser) ────────────── */
+        function loadUserNgrams() {
+            try {
+                const a = JSON.parse(localStorage.getItem('rkts-sim-ngrams') || '[]');
+                return new Set(a.filter(g => typeof g === 'string'));
+            } catch (_) { return new Set(); }
+        }
+        function saveUserNgrams() {
+            try { localStorage.setItem('rkts-sim-ngrams', JSON.stringify([...userNgrams])); } catch (_) {}
+        }
+
+        // Click on tag i in join mode: extend or shrink the range (max. 4 syllables),
+        // or start again from i if it is too far away.
+        function pickForJoin(i) {
+            if (!joinSel) { joinSel = [i, i]; return; }
+            const [a, b] = joinSel;
+            if (a === b && i === a)      joinSel = null;
+            else if (i === a)            joinSel = [a + 1, b];
+            else if (i === b)            joinSel = [a, b - 1];
+            else {
+                const from = Math.min(a, i), to = Math.max(b, i);
+                joinSel = (i > a && i < b) || to - from > 3 ? [i, i] : [from, to];
+            }
+        }
+
+        function renderNgramBar() {
+            const bar = document.getElementById('sim-ngram-bar');
+            if (!bar) return;
+            const picked = joinSel && joinSel[1] > joinSel[0]
+                ? lastTokens.slice(joinSel[0], joinSel[1] + 1).join(' ') : '';
+            // Show only the n-grams that occur in the current query
+            const query = ' ' + lastTokens.join(' ') + ' ';
+            const shown = [...userNgrams].filter(g => query.includes(' ' + g + ' '));
+
+            bar.innerHTML =
+                `<button type="button" class="sim-ng-btn${joinMode ? ' active' : ''}" data-act="mode">${joinMode ? 'Done' : 'Join syllables'}</button>`
+                + (joinMode && picked ? `<button type="button" class="sim-ng-btn" data-act="add">Add “${esc(picked)}”</button>` : '')
+                + (joinMode && !picked ? '<span class="sim-ng-hint">Click 2–4 neighbouring syllables</span>' : '')
+                + shown.map(g => `<span class="sim-ng-chip">${esc(g)}<button type="button" data-act="del" data-ng="${esc(g)}" title="Remove" aria-label="Remove ${esc(g)}">&times;</button></span>`).join('')
+                + (userNgrams.size ? `<button type="button" class="sim-ng-btn" data-act="copy" title="Copy all your n-grams, one per line, for similar.txt">Copy all (${userNgrams.size})</button>` : '');
+            bar.style.display = 'flex';
+        }
+
+        document.getElementById('sim-ngram-bar').addEventListener('click', e => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const act = btn.dataset.act;
+            if (act === 'copy') {
+                const list = [...userNgrams].join('\n');
+                (navigator.clipboard ? navigator.clipboard.writeText(list) : Promise.reject())
+                    .then(() => { btn.textContent = '✓ Copied'; })
+                    .catch(() => { window.prompt('Copy your n-grams:', [...userNgrams].join(' | ')); });
+                return;
+            }
+            if (act === 'mode') { joinMode = !joinMode; joinSel = null; }
+            if (act === 'add')  {
+                userNgrams.add(lastTokens.slice(joinSel[0], joinSel[1] + 1).join(' '));
+                joinSel = null;
+                saveUserNgrams();
+            }
+            if (act === 'del')  { userNgrams.delete(btn.dataset.ng); saveUserNgrams(); }
+            showKeywordPreview(lastTokens, lastParticles);
+        });
 
         /* ── Render keyword preview in the query box ────────────────── */
         function showKeywordPreview(tokens, particles) {
@@ -1231,15 +1321,29 @@
 
             const reloadBtn = document.getElementById('sim-reload-btn');
 
-            const frags = tokens.map(t => {
+            const frags = tokens.map((t, i) => {
                 const dropped  = particles.has(t);
                 const disabled = !dropped && disabledUnigrams.has(t);
-                const cls = dropped ? 'dropped' : ('unigram' + (disabled ? ' disabled' : ''));
+                const picked   = joinSel && i >= joinSel[0] && i <= joinSel[1];
+                const cls = (dropped ? 'dropped' : ('unigram' + (disabled ? ' disabled' : ''))) + (picked ? ' picked' : '');
                 return `<span class="sim-kw-tag ${cls}" data-tok="${esc(t)}">${esc(t)}</span>`;
             });
 
-
             kwPrev.innerHTML = frags.join('');
+            kwPrev.classList.toggle('joining', joinMode);
+            renderNgramBar();
+
+            // Join mode: clicks select neighbouring syllables (particles included)
+            if (joinMode) {
+                kwPrev.querySelectorAll('.sim-kw-tag').forEach((tag, i) => {
+                    tag.addEventListener('click', () => {
+                        pickForJoin(i);
+                        showKeywordPreview(lastTokens, lastParticles);
+                    });
+                });
+                if (reloadBtn) reloadBtn.disabled = false;
+                return;
+            }
 
             // Toggle click on unigram tags
             kwPrev.querySelectorAll('.sim-kw-tag.unigram, .sim-kw-tag.disabled').forEach(tag => {
@@ -1638,6 +1742,7 @@
                 }
 
                 // Show keyword preview
+                joinMode = false; joinSel = null;
                 showKeywordPreview(qTokens, particles);
 
                 const folder = window.simEtextFolder || null;
@@ -1755,7 +1860,17 @@
                 <h6>3 · Refine keywords before searching</h6>
                 <p>After the keyword preview appears, you can <strong>click any yellow keyword tag to deselect it</strong> — it will be struck through and excluded from the search. Click it again to re-enable it. This is useful when a syllable is too common or ambiguous to be a reliable search term. Once you have adjusted the keywords, click <strong>Reload</strong> to re-run the search.</p>
 
-                <h6>4 · Choose a search mode</h6>
+                <h6>4 · Join syllables into n-grams</h6>
+                <p>An <strong>n-gram</strong> is a fixed sequence of 2–4 syllables that belong together, such as <em>sangs rgyas</em> or <em>byang chub sems dpa'</em>. Passages containing the whole sequence are ranked above passages where the same syllables are scattered. Common n-grams are recognised automatically from an rKTs list; you can add your own:</p>
+                <ul>
+                    <li>Click <strong>Join syllables</strong> below the keyword tags.</li>
+                    <li>Click 2–4 <em>neighbouring</em> syllables; they turn dark blue. Struck-through particles can be included. Click the first or last one again to drop it.</li>
+                    <li>Click <strong>Add</strong>. The n-gram appears as a <span class="sim-kw-example" style="background:#c8e6ff;color:#0a3a6e;box-shadow:none;">light blue</span> tag; click &times; to remove it.</li>
+                    <li>Click <strong>Done</strong> to return to selecting keywords, and <strong>Reload</strong> to re-run the search.</li>
+                </ul>
+                <p>Your n-grams are saved in this browser only and are used again whenever they occur in a selection. <strong>Copy all</strong> copies them to the clipboard, one per line.</p>
+
+                <h6>5 · Choose a search mode</h6>
                 <p>Two modes are available:</p>
                 <ul>
                     <li><strong>Bag of words</strong> — the keywords may appear <em>anywhere</em> in the 4-line window, in any order. Best for finding parallel passages where the same ideas are expressed with different word order or paraphrase. This is the default.</li>
@@ -1763,10 +1878,10 @@
                 </ul>
                 <p>After switching mode, click <strong>Reload</strong> to apply it to the current selection.</p>
 
-                <h6>5 · Results are ranked</h6>
-                <p>All etext files of the current collection are scanned with a sliding window of <strong>4 consecutive lines</strong>. Windows where at least <strong>50%</strong> of the active keywords are found are kept. Results are sorted by keyword coverage; the score <strong>6/8</strong> means 6 of your 8 keywords were found in that passage. Up to 25 results are shown.</p>
+                <h6>6 · Results are ranked</h6>
+                <p>All etext files of the current collection are scanned with a sliding window of <strong>4 consecutive lines</strong>. Windows where at least <strong>50%</strong> of the active keywords are found are kept. Results are sorted by keyword coverage, with extra weight for matching n-grams; the score <strong>6/8</strong> means 6 of your 8 keywords were found in that passage. Up to 25 results are shown.</p>
 
-                <h6>6 · Reading a result</h6>
+                <h6>7 · Reading a result</h6>
                 <ul>
                     <li>The <strong>header bar</strong> shows volume, folio, and section.</li>
                     <li>The <span class="sim-badge-example">D236</span> badge links to the catalog entry for that text.</li>
