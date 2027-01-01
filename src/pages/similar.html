@@ -1288,8 +1288,7 @@
                 + (joinMode && picked ? `<button type="button" class="sim-ng-btn" data-act="add">Add “${esc(picked)}”</button>` : '')
                 + (joinMode && !picked ? '<span class="sim-ng-hint">Click 2–4 neighbouring syllables</span>' : '')
                 + shown.map(g => `<span class="sim-ng-chip">${esc(g)}<button type="button" data-act="del" data-ng="${esc(g)}" title="Remove" aria-label="Remove ${esc(g)}">&times;</button></span>`).join('')
-                + (userNgrams.size ? `<button type="button" class="sim-ng-btn" data-act="copy" title="Copy all your n-grams, one per line, for similar.txt">Copy all (${userNgrams.size})</button>`
-                    + '<button type="button" class="sim-ng-btn" data-act="reset" title="Remove all your n-grams">Reset</button>' : '');
+                + (userNgrams.size ? '<button type="button" class="sim-ng-btn" data-act="reset" title="Remove all your n-grams">Reset</button>' : '');
             bar.style.display = 'flex';
         }
 
@@ -1297,13 +1296,6 @@
             const btn = e.target.closest('button');
             if (!btn) return;
             const act = btn.dataset.act;
-            if (act === 'copy') {
-                const list = [...userNgrams].join('\n');
-                (navigator.clipboard ? navigator.clipboard.writeText(list) : Promise.reject())
-                    .then(() => { btn.textContent = '✓ Copied'; })
-                    .catch(() => { window.prompt('Copy your n-grams:', [...userNgrams].join(' | ')); });
-                return;
-            }
             if (act === 'mode') { joinMode = !joinMode; joinSel = null; }
             if (act === 'add')  {
                 userNgrams.add(lastTokens.slice(joinSel[0], joinSel[1] + 1).join(' '));
@@ -1875,7 +1867,7 @@
                     <li>Click <strong>Add</strong>. The n-gram appears as a <span class="sim-kw-example" style="background:#c8e6ff;color:#0a3a6e;box-shadow:none;">light blue</span> tag; click &times; to remove it.</li>
                     <li>Click <strong>Done</strong> to return to selecting keywords, and <strong>Reload</strong> to re-run the search.</li>
                 </ul>
-                <p>Your n-grams are saved in this browser only and are used again whenever they occur in a selection. <strong>Copy all</strong> copies them to the clipboard, one per line. <strong>Reset</strong> removes all of them, including those not in the current selection; the n-grams from the rKTs list stay active.</p>
+                <p>Your n-grams are saved in this browser only and are used again whenever they occur in a selection. <strong>Reset</strong> removes all of them, including those not in the current selection; the n-grams from the rKTs list stay active.</p>
 
                 <h6>5 · Choose a search mode</h6>
                 <p>Two modes are available:</p>
