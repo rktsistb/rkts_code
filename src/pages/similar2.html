@@ -303,6 +303,9 @@
             font-size: .72rem; font-weight: 600; border-radius: 3px; padding: 1px 3px 1px 7px;
             background: #c8e6ff; color: #0a3a6e;
         }
+        .sim-ng-list { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3em; }
+        .sim-ng-chip.rkts { background: #fff; color: #1d447a; padding: 0 7px; border: 1px solid #1d447a; }
+        .sim-ng-chip.rkts.off { color: #aaa; border-color: #dee2e6; text-decoration: line-through; font-weight: 400; }
         .sim-ng-chip button { background: none; border: none; color: inherit; cursor: pointer; padding: 0 .25em; line-height: 1; font-size: .9rem; }
 
         /* ── Mode toggle + reload ── */
@@ -535,7 +538,7 @@
                 <h6>2 · Keywords are extracted</h6>
                 <p>Grammatical particles are filtered out; the remaining syllables are your keywords, shown as <span class="sim-kw-example">yellow</span> tags. Click a tag to switch that keyword off or on again, then click <strong>Reload</strong>.</p>
                 <h6>3 · Join syllables into n-grams</h6>
-                <p>An <strong>n-gram</strong> is a fixed sequence of 2–4 syllables that belong together, such as <em>sangs rgyas</em> or <em>byang chub sems dpa'</em>. Passages containing the whole sequence are ranked above passages where the same syllables are scattered. Common n-grams are recognised automatically from an rKTs list; you can add your own:</p>
+                <p>An <strong>n-gram</strong> is a fixed sequence of 2–4 syllables that belong together, such as <em>sangs rgyas</em> or <em>byang chub sems dpa'</em>. Passages containing the whole sequence are ranked above passages where the same syllables are scattered. Common n-grams are recognised automatically from an rKTs list. Those found in your selection are shown next to <em>rKTs n-grams</em>, so you don't need to add them. They are struck through while one of their syllables is switched off. To add your own:</p>
                 <ul>
                     <li>Click <strong>Join syllables</strong> below the keyword tags.</li>
                     <li>Click 2–4 <em>neighbouring</em> syllables; they turn dark blue. Struck-through particles can be included. Click the first or last one again to drop it.</li>
@@ -710,6 +713,7 @@
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
         let disabledUnigrams = new Set(); // unigrams toggled off by user
+        let lastNgramLists   = null;    // rKTs n-gram lists (similar.txt)
         let joinMode         = false;   // true while the user is joining syllables
         let joinSel          = null;    // selected token range [from, to] in lastTokens
         const userNgrams     = loadUserNgrams(); // n-grams defined by clicking
@@ -869,9 +873,26 @@
             const query = ' ' + lastTokens.join(' ') + ' ';
             const shown = [...userNgrams].filter(g => query.includes(' ' + g + ' '));
 
+            // rKTs n-grams in the current query, in order of appearance
+            const listed = new Map();   // n-gram → active?
+            if (lastNgramLists) lastTokens.forEach((_, i) => {
+                [4, 3, 2].forEach(n => {
+                    const gram = lastTokens.slice(i, i + n);
+                    const key  = gram.join(' ');
+                    if (gram.length === n && lastNgramLists[n].has(key))
+                        listed.set(key, !gram.some(t => disabledUnigrams.has(t)));
+                });
+            });
+            const known = userNgrams.has(picked) ? 'you have already added it'
+                        : listed.has(picked)     ? 'already an rKTs n-gram' : '';
+
             bar.innerHTML =
-                `<button type="button" class="sim-ng-btn${joinMode ? ' active' : ''}" data-act="mode">${joinMode ? 'Done' : 'Join syllables'}</button>`
-                + (joinMode && picked ? `<button type="button" class="sim-ng-btn" data-act="add">Add “${esc(picked)}”</button>` : '')
+                (listed.size ? '<div class="sim-ng-list"><span class="sim-ng-hint">rKTs n-grams:</span>'
+                    + [...listed].map(([g, on]) => `<span class="sim-ng-chip rkts${on ? '' : ' off'}" title="${on ? 'Recognised automatically' : 'Inactive: one of its syllables is switched off'}">${esc(g)}</span>`).join('')
+                    + '</div>' : '')
+                + `<button type="button" class="sim-ng-btn${joinMode ? ' active' : ''}" data-act="mode">${joinMode ? 'Done' : 'Join syllables'}</button>`
+                + (joinMode && known ? `<span class="sim-ng-hint">“${esc(picked)}”: ${known}</span>` : '')
+                + (joinMode && picked && !known ? `<button type="button" class="sim-ng-btn" data-act="add">Add “${esc(picked)}”</button>` : '')
                 + (joinMode && !picked ? '<span class="sim-ng-hint">Click 2–4 neighbouring syllables</span>' : '')
                 + shown.map(g => `<span class="sim-ng-chip">${esc(g)}<button type="button" data-act="del" data-ng="${esc(g)}" title="Remove" aria-label="Remove ${esc(g)}">&times;</button></span>`).join('')
                 + (userNgrams.size ? '<button type="button" class="sim-ng-btn" data-act="reset" title="Remove all your n-grams">Reset</button>' : '');
@@ -1328,6 +1349,7 @@
 
                 // Show keyword preview
                 joinMode = false; joinSel = null;
+                lastNgramLists = ngramLists;
                 showKeywordPreview(qTokens, particles);
 
                 const folder = window.simEtextFolder || null;
