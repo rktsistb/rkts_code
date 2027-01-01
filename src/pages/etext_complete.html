@@ -148,10 +148,14 @@
 
             <!-- card header -->
             <div class="card-header py-3">
-                <div style="width:100%;margin-bottom:.5rem">
-                    <h5 class="mb-0 fw-semibold">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2" style="width:100%;margin-bottom:.5rem">
+                    <h5 class="mb-0 fw-semibold" style="flex:1 1 20rem;min-width:0">
                         <span id="hdr-tib" class="script-text" data-lang="tib"></span>
                     </h5>
+                    <a id="hdr-similar" href="similar.html" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary flex-shrink-0"
+                       title="Open this text in cross-reference mode: select a passage to find similar passages in the Kanjur, Tanjur and Tantra collections">
+                        <i class="bi bi-intersect me-1" aria-hidden="true"></i>Cross-reference mode
+                    </a>
                 </div>
                 <div style="width:100%;margin-bottom:.5rem">
                     <div class="meta-badges d-flex flex-wrap gap-2">
@@ -546,6 +550,7 @@
             tibEl.dataset.original  = tib;
 
             document.getElementById('hdr-id').textContent   = id;
+            document.getElementById('hdr-similar').href     = 'similar.html?id=' + encodeURIComponent(id);
             if (rkts) {
                 const rktsEl = document.getElementById('hdr-rkts');
                 rktsEl.textContent    = 'rKTs ' + rkts;
