@@ -284,6 +284,27 @@
         .sim-kw-tag.unigram.disabled { background: #f0f0f0; color: #aaa; text-decoration: line-through; font-weight: 400; }
         .sim-kw-tag.dropped  { background: #f0f0f0; color: #aaa; text-decoration: line-through; }
 
+        /* ── User-defined n-grams ── */
+        #sim-kw-preview.joining .sim-kw-tag { cursor: pointer; user-select: none; }
+        #sim-kw-preview.joining .sim-kw-tag:hover { box-shadow: 0 0 0 1px #1d447a; }
+        #sim-kw-preview .sim-kw-tag.picked { background: #1d447a; color: #fff; text-decoration: none; font-weight: 600; }
+        #sim-ngram-bar {
+            display: none; flex-wrap: wrap; align-items: center; gap: .3em; margin-top: .45rem;
+        }
+        .sim-ng-btn {
+            font-size: .72rem; padding: 2px 9px; border-radius: 3px; cursor: pointer;
+            border: 1px solid #c8d6e5; background: #f5f9ff; color: #2c6fad;
+        }
+        .sim-ng-btn:hover { background: #ddeaf7; }
+        .sim-ng-btn.active { background: #1d447a; color: #fff; border-color: #1d447a; }
+        .sim-ng-hint { font-size: .7rem; color: #6c757d; }
+        .sim-ng-chip {
+            display: inline-flex; align-items: center; gap: .3em; white-space: nowrap;
+            font-size: .72rem; font-weight: 600; border-radius: 3px; padding: 1px 3px 1px 7px;
+            background: #c8e6ff; color: #0a3a6e;
+        }
+        .sim-ng-chip button { background: none; border: none; color: inherit; cursor: pointer; padding: 0 .25em; line-height: 1; font-size: .9rem; }
+
         /* ── Mode toggle + reload ── */
         #sim-controls {
             display: flex; align-items: center; gap: .4em; margin-top: .55rem; flex-wrap: wrap;
@@ -457,6 +478,7 @@
                 <div style="font-weight:600;margin-bottom:.2rem;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:#6c757d;">Query</div>
                 <div id="sim-query-text"></div>
                 <div id="sim-kw-preview"></div>
+                <div id="sim-ngram-bar"></div>
                 <div id="sim-controls">
                     <div id="sim-mode-toggle">
                         <button class="sim-mode-btn active" data-mode="bag">Bag of words</button>
@@ -511,11 +533,20 @@
                 <h6>1 · Select a passage</h6>
                 <p>In this view, the query was passed directly from the previous page. Use the Reload button to re-run, or adjust the mode toggle.</p>
                 <h6>2 · Keywords are extracted</h6>
-                <p>Grammatical particles are filtered out; the remaining syllables are your keywords, shown as <span class="sim-kw-example">yellow</span> tags. Bigrams, trigrams and quadgrams are used silently in scoring.</p>
-                <h6>3 · Search mode</h6>
+                <p>Grammatical particles are filtered out; the remaining syllables are your keywords, shown as <span class="sim-kw-example">yellow</span> tags. Click a tag to switch that keyword off or on again, then click <strong>Reload</strong>.</p>
+                <h6>3 · Join syllables into n-grams</h6>
+                <p>An <strong>n-gram</strong> is a fixed sequence of 2–4 syllables that belong together, such as <em>sangs rgyas</em> or <em>byang chub sems dpa'</em>. Passages containing the whole sequence are ranked above passages where the same syllables are scattered. Common n-grams are recognised automatically from an rKTs list; you can add your own:</p>
+                <ul>
+                    <li>Click <strong>Join syllables</strong> below the keyword tags.</li>
+                    <li>Click 2–4 <em>neighbouring</em> syllables; they turn dark blue. Struck-through particles can be included. Click the first or last one again to drop it.</li>
+                    <li>Click <strong>Add</strong>. The n-gram appears as a <span class="sim-kw-example" style="background:#c8e6ff;color:#0a3a6e;box-shadow:none;">light blue</span> tag; click &times; to remove it.</li>
+                    <li>Click <strong>Done</strong> to return to selecting keywords, and <strong>Reload</strong> to re-run the search.</li>
+                </ul>
+                <p>Your n-grams are saved in this browser only and are used again whenever they occur in a selection. <strong>Copy all</strong> copies them to the clipboard, one per line.</p>
+                <h6>4 · Search mode</h6>
                 <p><strong>Bag of words</strong> — keywords may appear anywhere in the 4-line window (default). <strong>Phrase order</strong> — keywords must appear left-to-right.</p>
-                <h6>4 · Score</h6>
-                <p>The score <strong>6/8</strong> means 6 of your 8 keywords were found in that passage.</p>
+                <h6>5 · Score</h6>
+                <p>The score <strong>6/8</strong> means 6 of your 8 keywords were found in that passage. Results are sorted by keyword coverage, with extra weight for matching n-grams.</p>
             </div>
         </div>
     </div>
@@ -667,16 +698,21 @@
         const TOP_N         = 25;
         const WIN_LINES     = 4;
         const NATLANG_URL   = '../data/general/natlang.xml';
+        const NGRAMS_URL    = '../data/general/similar.txt'; // curated 2-/3-/4-gram list
         const KW_THRESHOLD  = 0.50;
 
         /* ── State ──────────────────────────────────────────────────── */
         let lastSelection    = '';
         let natlangSet       = null;
         let natlangLoading   = null;
+        let ngramsLoading    = null;    // promise → { 2: Set, 3: Set, 4: Set }
         let searchMode       = 'bag';   // 'bag' | 'phrase'
         let lastTokens       = [];      // raw tokens from last query
         let lastParticles    = null;    // particle set from last query
         let disabledUnigrams = new Set(); // unigrams toggled off by user
+        let joinMode         = false;   // true while the user is joining syllables
+        let joinSel          = null;    // selected token range [from, to] in lastTokens
+        const userNgrams     = loadUserNgrams(); // n-grams defined by clicking
 
         /* ── Elements ───────────────────────────────────────────────── */
         const fab      = document.getElementById('sim-fab');
@@ -751,34 +787,117 @@
             return natlangLoading;
         }
 
-        /* ── Extract unigram + bigram keywords ──────────────────────── */
-        // Unigrams: non-particle syllables.
-        // Bigrams:  adjacent pairs where BOTH syllables are non-particles.
-        //           (particle-content or content-particle pairs are skipped)
-        function extractKeywords(tokens, particles) {
-            const unigrams  = tokens.filter(t => !particles.has(t) && !disabledUnigrams.has(t));
-            const bigrams   = [];
-            const trigrams  = [];
-            const quadgrams = [];
-
-            // Helper: all n tokens in range [i, i+n) are content words and not disabled
-            function allContent(i, n) {
-                for (let j = i; j < i + n; j++) {
-                    if (particles.has(tokens[j]) || disabledUnigrams.has(tokens[j])) return false;
-                }
-                return true;
-            }
-
-            for (let i = 0; i < tokens.length - 1; i++) {
-                if (allContent(i, 2))
-                    bigrams.push(tokens.slice(i, i+2).join(' '));
-                if (i < tokens.length - 2 && allContent(i, 3))
-                    trigrams.push(tokens.slice(i, i+3).join(' '));
-                if (i < tokens.length - 3 && allContent(i, 4))
-                    quadgrams.push(tokens.slice(i, i+4).join(' '));
-            }
-            return { unigrams, bigrams, trigrams, quadgrams };
+        /* ── Load curated n-gram list ───────────────────────────────── */
+        // similar.txt: one n-gram per line, syllables separated by spaces.
+        // Each line is sorted by its syllable count; the "4-grams" etc. headings
+        // and blank lines have fewer than 2 syllables and are therefore skipped.
+        function parseNgramList(txt) {
+            const lists = { 2: new Set(), 3: new Set(), 4: new Set() };
+            txt.split(/\r?\n/).forEach(line => {
+                const toks = tokenize(line);
+                if (lists[toks.length]) lists[toks.length].add(toks.join(' '));
+                else if (toks.length > 4) console.warn('similar.txt: more than 4 syllables, ignored:', line);
+            });
+            return lists;
         }
+        function loadNgrams() {
+            if (!ngramsLoading) {
+                ngramsLoading = fetch(NGRAMS_URL)
+                    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+                    .catch(err => {
+                        console.warn('Could not load ' + NGRAMS_URL + ' – searching with single keywords only.', err);
+                        return '';
+                    })
+                    .then(parseNgramList);
+            }
+            return ngramsLoading;
+        }
+
+        /* ── Extract keywords + listed n-grams ──────────────────────── */
+        // Unigrams: non-particle syllables.
+        // N-grams:  only sequences listed in similar.txt. They may contain
+        //           particles (e.g. "kun tu"), but are skipped if the user has
+        //           switched off one of their syllables.
+        //           N-grams joined by the user always count.
+        function extractKeywords(tokens, particles, ngramLists) {
+            const unigrams = tokens.filter(t => !particles.has(t) && !disabledUnigrams.has(t));
+
+            function listed(n) {
+                const out = [];
+                for (let i = 0; i <= tokens.length - n; i++) {
+                    const gram = tokens.slice(i, i + n);
+                    const key  = gram.join(' ');
+                    const off  = gram.some(t => disabledUnigrams.has(t));
+                    if (userNgrams.has(key) || (!off && ngramLists[n].has(key))) out.push(key);
+                }
+                return out;
+            }
+            return { unigrams, bigrams: listed(2), trigrams: listed(3), quadgrams: listed(4) };
+        }
+
+        /* ── User-defined n-grams (kept in this browser) ────────────── */
+        function loadUserNgrams() {
+            try {
+                const a = JSON.parse(localStorage.getItem('rkts-sim-ngrams') || '[]');
+                return new Set(a.filter(g => typeof g === 'string'));
+            } catch (_) { return new Set(); }
+        }
+        function saveUserNgrams() {
+            try { localStorage.setItem('rkts-sim-ngrams', JSON.stringify([...userNgrams])); } catch (_) {}
+        }
+
+        // Click on tag i in join mode: extend or shrink the range (max. 4 syllables),
+        // or start again from i if it is too far away.
+        function pickForJoin(i) {
+            if (!joinSel) { joinSel = [i, i]; return; }
+            const [a, b] = joinSel;
+            if (a === b && i === a)      joinSel = null;
+            else if (i === a)            joinSel = [a + 1, b];
+            else if (i === b)            joinSel = [a, b - 1];
+            else {
+                const from = Math.min(a, i), to = Math.max(b, i);
+                joinSel = (i > a && i < b) || to - from > 3 ? [i, i] : [from, to];
+            }
+        }
+
+        function renderNgramBar() {
+            const bar = document.getElementById('sim-ngram-bar');
+            if (!bar) return;
+            const picked = joinSel && joinSel[1] > joinSel[0]
+                ? lastTokens.slice(joinSel[0], joinSel[1] + 1).join(' ') : '';
+            // Show only the n-grams that occur in the current query
+            const query = ' ' + lastTokens.join(' ') + ' ';
+            const shown = [...userNgrams].filter(g => query.includes(' ' + g + ' '));
+
+            bar.innerHTML =
+                `<button type="button" class="sim-ng-btn${joinMode ? ' active' : ''}" data-act="mode">${joinMode ? 'Done' : 'Join syllables'}</button>`
+                + (joinMode && picked ? `<button type="button" class="sim-ng-btn" data-act="add">Add “${esc(picked)}”</button>` : '')
+                + (joinMode && !picked ? '<span class="sim-ng-hint">Click 2–4 neighbouring syllables</span>' : '')
+                + shown.map(g => `<span class="sim-ng-chip">${esc(g)}<button type="button" data-act="del" data-ng="${esc(g)}" title="Remove" aria-label="Remove ${esc(g)}">&times;</button></span>`).join('')
+                + (userNgrams.size ? `<button type="button" class="sim-ng-btn" data-act="copy" title="Copy all your n-grams, one per line, for similar.txt">Copy all (${userNgrams.size})</button>` : '');
+            bar.style.display = 'flex';
+        }
+
+        document.getElementById('sim-ngram-bar').addEventListener('click', e => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const act = btn.dataset.act;
+            if (act === 'copy') {
+                const list = [...userNgrams].join('\n');
+                (navigator.clipboard ? navigator.clipboard.writeText(list) : Promise.reject())
+                    .then(() => { btn.textContent = '✓ Copied'; })
+                    .catch(() => { window.prompt('Copy your n-grams:', [...userNgrams].join(' | ')); });
+                return;
+            }
+            if (act === 'mode') { joinMode = !joinMode; joinSel = null; }
+            if (act === 'add')  {
+                userNgrams.add(lastTokens.slice(joinSel[0], joinSel[1] + 1).join(' '));
+                joinSel = null;
+                saveUserNgrams();
+            }
+            if (act === 'del')  { userNgrams.delete(btn.dataset.ng); saveUserNgrams(); }
+            showKeywordPreview(lastTokens, lastParticles);
+        });
 
         /* ── Render keyword preview in the query box ────────────────── */
         function showKeywordPreview(tokens, particles) {
@@ -788,15 +907,29 @@
 
             const reloadBtn = document.getElementById('sim-reload-btn');
 
-            const frags = tokens.map(t => {
+            const frags = tokens.map((t, i) => {
                 const dropped  = particles.has(t);
                 const disabled = !dropped && disabledUnigrams.has(t);
-                const cls = dropped ? 'dropped' : ('unigram' + (disabled ? ' disabled' : ''));
+                const picked   = joinSel && i >= joinSel[0] && i <= joinSel[1];
+                const cls = (dropped ? 'dropped' : ('unigram' + (disabled ? ' disabled' : ''))) + (picked ? ' picked' : '');
                 return `<span class="sim-kw-tag ${cls}" data-tok="${esc(t)}">${esc(t)}</span>`;
             });
 
-
             kwPrev.innerHTML = frags.join('');
+            kwPrev.classList.toggle('joining', joinMode);
+            renderNgramBar();
+
+            // Join mode: clicks select neighbouring syllables (particles included)
+            if (joinMode) {
+                kwPrev.querySelectorAll('.sim-kw-tag').forEach((tag, i) => {
+                    tag.addEventListener('click', () => {
+                        pickForJoin(i);
+                        showKeywordPreview(lastTokens, lastParticles);
+                    });
+                });
+                if (reloadBtn) reloadBtn.disabled = false;
+                return;
+            }
 
             // Toggle click on unigram tags
             kwPrev.querySelectorAll('.sim-kw-tag.unigram, .sim-kw-tag.disabled').forEach(tag => {
@@ -1185,9 +1318,9 @@
             fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11"/></svg> Searching…';
 
             try {
-                const particles = await loadNatlang();
+                const [particles, ngramLists] = await Promise.all([loadNatlang(), loadNgrams()]);
                 const qTokens   = tokenize(queryText);
-                const { unigrams, bigrams, trigrams, quadgrams } = extractKeywords(qTokens, particles);
+                const { unigrams, bigrams, trigrams, quadgrams } = extractKeywords(qTokens, particles, ngramLists);
 
                 if (!unigrams.length) {
                     results.innerHTML = '<div id="sim-status">Selection contains only grammatical particles — please select a passage with content words.</div>';
@@ -1195,6 +1328,7 @@
                 }
 
                 // Show keyword preview
+                joinMode = false; joinSel = null;
                 showKeywordPreview(qTokens, particles);
 
                 const folder = window.simEtextFolder || null;
@@ -1306,9 +1440,8 @@
                 clearInterval(timer);
                 // Set mode first
                 const mode = window._s2InitMode || 'bag';
-                document.querySelectorAll('.sim-mode-btn').forEach(b =>
-                    b.classList.toggle('active', b.dataset.mode === mode)
-                );
+                // (click the button so that the search itself uses the mode, not just the display)
+                document.querySelector('.sim-mode-btn[data-mode="' + (mode === 'phrase' ? 'phrase' : 'bag') + '"]').click();
                 // Trigger the search by simulating what the FAB click does
                 window._simS2Fire && window._simS2Fire(window._s2InitQuery);
             }
