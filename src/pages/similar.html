@@ -261,6 +261,10 @@
             padding: 0 2px;
             box-shadow: 0 0 0 1px rgba(180,140,0,.25);
         }
+        .sim-result-text mark.ngram {
+            background: #c8e6ff; color: #0a3a6e;
+            box-shadow: 0 0 0 1px rgba(29,68,122,.25);
+        }
         .sim-missing {
             margin-top: .3rem; display: flex; flex-wrap: wrap;
             gap: .2em; align-items: center;
@@ -1393,7 +1397,8 @@
             const sep  = '[\\s·\\u0F0B\\u0F0C\\u0F0D\\u0F0E\\/|@#,;()\\[\\]{}]';
             const alts = allKws.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
             const re   = new RegExp('(?<=' + sep + '|^)(' + alts + ')(?=' + sep + '|$)', 'g');
-            return esc(text).replace(re, '<mark>$1</mark>');
+            // n-grams (several syllables) in blue, single keywords in yellow
+            return esc(text).replace(re, m => /\s/.test(m) ? `<mark class="ngram">${m}</mark>` : `<mark>${m}</mark>`);
         }
 
         /* ── BAG-OF-WORDS search ────────────────────────────────────── */
@@ -1907,7 +1912,7 @@
                     <li>The <strong>header bar</strong> shows volume, folio, and section.</li>
                     <li>The <span class="sim-badge-example">D236</span> badge links to the catalog entry for that text.</li>
                     <li><em>e-text</em> opens the full etext; <em>image</em> opens the manuscript viewer at that folio.</li>
-                    <li>Matched keywords are highlighted in <span class="sim-kw-example">yellow</span> in the passage snippet.</li>
+                    <li>In the passage snippet, matched keywords are highlighted in <span class="sim-kw-example">yellow</span> and matched n-grams in <span class="sim-kw-example" style="background:#c8e6ff;color:#0a3a6e;box-shadow:none;">light blue</span>.</li>
                 </ul>
 
                 <h6>Limitations</h6>
